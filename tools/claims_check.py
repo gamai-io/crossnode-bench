@@ -65,6 +65,34 @@ def measure() -> dict:
     return out
 
 
+def cluster_ci() -> dict:
+    """The template-clustered interval, computed with the same tool a reader can run."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("boot", ROOT / "tools" / "bootstrap_ci.py")
+    boot = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(boot)
+    claims = json.loads(CLAIMS.read_text(encoding="utf-8"))
+    spec_cfg = claims["lumi_cluster"]
+    path = ROOT / claims["files"]["lumi"]["path"]
+    out = {}
+    for arm, guard in (("ungated", False), ("gated", True)):
+        clusters = boot.load_clusters(path, spec_cfg["cluster_by"], guard)
+        bad = sum(sum(1 for v in values if v) for values in clusters.values())
+        total = sum(len(values) for values in clusters.values())
+        result = boot.bootstrap(clusters, spec_cfg["iterations"], spec_cfg["seed"])
+        naive = boot.wilson(bad, total)
+        out[arm] = {"records": total, "false_success": bad, "clusters": len(clusters),
+                    "cluster_ci95_pct": [round(100 * result["ci95_low"], 3),
+                                         round(100 * result["ci95_high"], 3)],
+                    "naive_ci95_pct": [round(100 * naive[0], 3), round(100 * naive[1], 3)]}
+    p = out["ungated"]["false_success"] / out["ungated"]["records"]
+    boot_var = ((out["ungated"]["cluster_ci95_pct"][1]
+                 - out["ungated"]["cluster_ci95_pct"][0]) / 100 / (2 * 1.959963984540054)) ** 2
+    binom = p * (1 - p) / out["ungated"]["records"]
+    out["ungated"]["design_effect"] = round(boot_var / binom, 1) if binom else None
+    return out
+
+
 def check() -> dict:
     claims = json.loads(CLAIMS.read_text(encoding="utf-8"))
     measured = measure()
@@ -74,13 +102,28 @@ def check() -> dict:
         for key, want in expected.items():
             if got.get(key) != want:
                 problems.append("%s.%s: got %r, expected %r" % (name, key, got.get(key), want))
+    clustered = cluster_ci()
+    spec_cfg = claims["lumi_cluster"]
+    for arm in ("ungated", "gated"):
+        got, want = clustered[arm], spec_cfg[arm]
+        for key, expected in (("false_success", want["false_success"]),
+                              ("clusters", want["clusters"]),
+                              ("cluster_ci95_pct", want["cluster_ci95_pct"])):
+            if got[key] != expected:
+                problems.append("cluster.%s.%s: got %r, expected %r"
+                                % (arm, key, got[key], expected))
+    if clustered["ungated"].get("design_effect", 0) < spec_cfg["ungated"]["design_effect_min"]:
+        problems.append("cluster design effect: got %r, expected >= %r"
+                        % (clustered["ungated"].get("design_effect"),
+                           spec_cfg["ungated"]["design_effect_min"]))
     lumi = measured.get("lumi") or {}
     if lumi.get("records"):
         rate = 100.0 * lumi["ungated_false_success"] / lumi["ungated"] if lumi["ungated"] else 0
         if abs(rate - claims["lumi_ungated_rate_pct"]) > 0.01:
             problems.append("lumi ungated rate: got %.4f%%, expected %.4f%%"
                             % (rate, claims["lumi_ungated_rate_pct"]))
-    return {"measured": measured, "problems": problems, "ok": not problems}
+    return {"measured": measured, "clustered": clustered, "problems": problems,
+            "ok": not problems}
 
 
 def main() -> int:
@@ -96,13 +139,20 @@ def main() -> int:
                                       ("records", "false_success", "gated",
                                        "gated_false_success", "ungated",
                                        "ungated_false_success")}))
+        clustered = result.get("clustered") or {}
+        for arm in ("ungated", "gated"):
+            row = clustered.get(arm) or {}
+            print("lumi %-7s cluster %s%%  naive %s%%  (deff %s)"
+                  % (arm, row.get("cluster_ci95_pct"), row.get("naive_ci95_pct"),
+                     row.get("design_effect")))
         if result["problems"]:
             print("\nDRIFT:")
             for item in result["problems"]:
                 print("  " + item)
         else:
-            print("\nall quoted numbers reproduce from the archive (%d checks)"
-                  % sum(len(v) for v in json.loads(CLAIMS.read_text())["expected"].values()))
+            total = (sum(len(v) for v in json.loads(CLAIMS.read_text())["expected"].values())
+                     + 6)   # six cluster checks: counts, bounds and the design effect
+            print("\nall quoted numbers reproduce from the archive (%d checks)" % total)
     return 0 if result["ok"] else 1
 
 
