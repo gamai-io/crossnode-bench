@@ -34,6 +34,27 @@ python3 tools/claims_check.py
 `tools/claims_check.py` reads `paper/claims.json` (the number → file → expected value map) and is run in
 CI, so a sentence that stops matching the data fails the build instead of surviving in a PDF.
 
+## The interval nobody should quote
+
+The LUMI campaign repeats **12 prompt templates**. A Wilson interval over 70,342 records says
+`8.10% ± 0.2 pt`, which assumes every repetition is independent evidence — it is not.
+
+```bash
+python3 tools/bootstrap_ci.py --file dataset/lumi/raw/lumi_guard_model_101140.jsonl.gz \
+  --cluster case --guard false
+# 8.10% naive Wilson 7.898–8.302%
+#       cluster 95%    1.457–21.491%   (design effect 2469x)
+```
+
+Resampling templates instead of records gives **1.5–21.5%**, and a design effect of ~2,469. That is the
+honest interval for "how much would this move if the template set were drawn differently", and it is why
+the manuscript should say *the ungated arm produced false successes at 8.1% across 12 templates*, not
+"8.10%".
+
+For the gated arm (**0 events in 30,798 records over 5 clusters**) the bootstrap cannot bound a zero
+count — it returns `[0, 0]` and says so; a `--deff` from a comparable arm yields an assumption-based
+bound (`0 – 0.62%` for deff 2469), labelled as an assumption.
+
 ## What this artifact does not claim
 
 - **No field false-success rate.** The Vultr liar and the trust runs are controlled: the false successes
