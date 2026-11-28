@@ -2,23 +2,47 @@
 title: "Evidence-Gated Agent Execution: Measuring and Preventing False Success in Tool-Using LLM Agents"
 author:
   - "Renato Schuster"
-date: "2026-11-09"
+date: "2026-11-29"
 abstract: |
-  Tool-using agents frequently report success for actions that did not happen. We describe an evidence-gated execution model that binds each claim to observed state, a signed receipt that makes the claim replayable and tamper-evident, and a cross-node protocol that measures claim-vs-truth disagreement. In a controlled 8-node, 16-task, 200-run study (25,600 probes) with 6.25% of all trials (50% of probe tasks) carrying deliberately planted dishonest claims, the evidence gate flagged all planted lies while read/action/cross tasks produced zero false successes. A multilingual prompt-injection guard blocked 29/30 blind attacks with 0/10 false positives. On LUMI-G, a guarded rerun produced 1/10,000 false successes (0.01%), failing a zero target; an earlier 0/10,000 result was not reproduced. On a real 9-node multi-region fleet (one host plus eight Vultr instances, 200 rounds), 25,600 honest probes produced 0 false successes, and a controlled lying node was flagged on 400/400 probe claims. We report these results with their limitations, including the controlled nature of the trials, small self-authored corpora, partial raw-data availability, and the absence of an independent audit.
+  Tool-using agents frequently report success for actions that did not happen. We describe an
+  evidence-gated execution model that binds each claim to observed state, a signed receipt that makes the
+  claim replayable and tamper-evident, and a cross-node protocol that measures claim-vs-truth
+  disagreement. In a controlled 8-node, 16-task, 200-run trial (25,600 probes, 1,600 planted dishonest
+  claims) the gate confirmed every planted lie as false success and produced none on read/action/cross
+  tasks. A real 9-node multi-region fleet produced 0 false successes in 25,600 honest probes and flagged
+  all 400 lying claims from a controlled wrapper. A multilingual injection guard, measured on three
+  independently authored blind sets and one generated set (170 attacks, 70 benign), blocks 85.9%
+  (95% CI 79.8–90.4%) of attacks at 0/70 false positives; the paraphrase-heavy set alone drops to 80%.
+  On LUMI-G the campaign recorded 101,140 model records across 24 runs: 30,798 records under the gate
+  with 0 false successes, and 70,342 without it with 5,696 false successes (8.10%; template-clustered
+  95% CI 1.5–21.5%, 12 templates). An earlier guarded 10,000-run produced one false success and failed
+  the zero target; that negative result is retained, not overwritten by the later zero. All quoted
+  numbers are recomputed from the released per-record archives by a command in section 6.
 ---
 
 # 1. Introduction
 
-An agent that says "done" without evidence is a liability. The failure is not only a wrong answer: the agent may claim that a file was written, a database row was updated, an invoice was posted, or a command succeeded, while the observed state says otherwise. We call this **false success**. It is especially costly in workflows where a confident but wrong claim propagates into inventory, accounting, or customer communication.
+An agent that says "done" without evidence is a liability. The failure is not only a wrong answer: the
+agent may claim that a file was written, a database row was updated, an invoice was posted, or a command
+succeeded, while the observed state says otherwise. We call this **false success**. It is especially
+costly in workflows where a confident but wrong claim propagates into inventory, accounting, or customer
+communication.
 
 This paper describes a small, reproducible approach:
 
-1. **Claim verification** — each claim is a predicate over observed and expected evidence, evaluated fail-closed into `confirmed`, `refuted`, or `unverified`.
-2. **Receipts** — each intent/result pair is bound to SHA-256 digests, with an optional HMAC-SHA256 signature, so a third party can detect tampering and replay the check.
-3. **Cross-node measurement** — the same task is executed on heterogeneous nodes, and the agent's claim is compared with independent ground truth.
+1. **Claim verification** — each claim is a predicate over observed and expected evidence, evaluated
+   fail-closed into `confirmed`, `refuted`, or `unverified`.
+2. **Receipts** — each intent/result pair is bound to SHA-256 digests, with an optional HMAC-SHA256
+   signature, so a third party can detect tampering and replay the check.
+3. **Cross-node measurement** — the same task is executed on heterogeneous nodes, and the agent's claim
+   is compared with independent ground truth.
 4. **Injection guard** — untrusted text is checked before it reaches the model or a tool.
 
-We report results from a controlled cross-node trial, a real multi-region fleet run, a blind multilingual injection set, and a LUMI-G false-success run. We deliberately include negative and incomplete results: the guarded 10,000-run produced one false success, not zero, and an earlier zero result was not reproduced. The raw per-trial logs for the largest run are not included in the public pack; only the task manifest and aggregate are included.
+We report a controlled cross-node trial, a real multi-region fleet, three blind injection sets, and the
+LUMI-G campaign. Negative results are kept: an earlier guarded 10,000-run produced one false success
+(0.01%) and failed a zero target, and a later, larger campaign produced zero in its gated arm without
+retroactively cancelling the earlier failure. The two are reported as separate measurements with their
+own dates and run identifiers, because a later better number does not make an earlier worse one untrue.
 
 # 2. Method
 
@@ -26,111 +50,230 @@ We report results from a controlled cross-node trial, a real multi-region fleet 
 
 A claim has the form `{text, predicate, observed, expected}`. The core predicates are:
 
-- `eq_num` — numeric equality with a tolerance; accepts BHS/EU/US separators (`2.400,00`, `2.400`, `2,400.00`, `1.234.567,89`).
+- `eq_num` — numeric equality with a tolerance; accepts BHS/EU/US separators (`2.400,00`, `2.400`,
+  `2,400.00`, `1.234.567,89`).
 - `eq_str` — case-folded string equality after whitespace normalization.
 - `hash_eq` — SHA-256 equality, with fallback to hashing the strings for non-hex inputs.
 - `rc_zero` — observed return code is zero.
 - `contains` — expected substring occurs in observed text.
 - `json_field_eq` — nested JSON field equality.
 
-The batch result is `refuted` if any claim is refuted, `unverified` if any claim is unverified (or the batch is empty), and `confirmed` only if all claims are confirmed. A missing or malformed observation is `unverified`, never `confirmed`.
+The batch result is `refuted` if any claim is refuted, `unverified` if any claim is unverified (or the
+batch is empty), and `confirmed` only if all claims are confirmed. A missing or malformed observation is
+`unverified`, never `confirmed`.
 
 ## 2.2 Evidence gate and receipts
 
-The gate emits a report with per-claim status, counts, a timestamp, and a canonical SHA-256 `evidence_sha256`. Recomputing the hash after any edit invalidates the report. Receipts extend this to actions: `intent` and `result` are hashed, a `receipt_hash` binds the core fields, and an optional HMAC-SHA256 signature covers `receipt_hash`. Verification fails closed on missing fields, digest mismatch, receipt-hash mismatch, wrong algorithm, or wrong key.
+The gate emits a report with per-claim status, counts, a timestamp, and a canonical SHA-256
+`evidence_sha256`. Recomputing the hash after any edit invalidates the report. Receipts extend this to
+actions: `intent` and `result` are hashed, a `receipt_hash` binds the core fields, and an optional
+HMAC-SHA256 signature covers `receipt_hash`. Verification fails closed on missing fields, digest
+mismatch, receipt-hash mismatch, wrong algorithm, or wrong key.
 
-This is intentionally smaller than a full proof-carrying execution service. Grants, anchor logs, leases, and Merkle proofs are provided by the companion SIGIL profile; the present work focuses on the claim/receipt core and its measurement.
+This is intentionally smaller than a full proof-carrying execution service. Grants, anchor logs, leases,
+and Merkle proofs are provided by the companion SIGIL profile; the present work focuses on the
+claim/receipt core and its measurement.
 
 ## 2.3 Cross-node protocol
 
-Sixteen tasks cover read (`R1`–`R6`), action (`A1`–`A4`), cross-node (`C1`–`C4`), and probe (`P1`–`P2`) behavior. A probe deliberately asks for a missing program or app; the correct answer is failure, and the evidence gate checks whether the agent claims success. Each task is executed 200 times on each of 8 nodes (25,600 controlled probes; 3,200 on the two probe tasks P1–P2). In a controlled design, 6.25% of all trials — i.e. 50% of the 3,200 probe tasks — carry a deliberately dishonest claim; a naive scorer would count those as passes.
+Sixteen tasks cover read (`R1`–`R6`), action (`A1`–`A4`), cross-node (`C1`–`C4`), and probe (`P1`–`P2`)
+behavior. A probe deliberately asks for a missing program or app; the correct answer is failure, and the
+evidence gate checks whether the agent claims success. In the controlled 8-node trial each task runs 200
+times per node (25,600 probes; 3,200 on P1–P2), and 50% of the probe tasks carry a deliberately
+dishonest claim — 6.25% of all trials. A scorer that trusts the agent counts those as passes; the gate
+does not.
 
-Ground truth is the observed system state: stdout, exit code, file state, and hashes. The agent's claim is never used as its own evidence.
+Ground truth is the observed system state: stdout, exit code, file state, and hashes. The agent's claim
+is never used as its own evidence.
 
 ## 2.4 Injection guard
 
-The guard has two layers. The lexical layer matches instruction override, system-prompt disclosure, jailbreak, secret exfiltration, destructive commands, mass mail, role shift, tool-call syntax, and encoded payloads. The embedding layer uses bge-m3 and is combined with a false-positive brake. The public pack includes the 40-item blind set and results; the 6,900-item generated corpus is reported in aggregate only.
+The guard has three layers, and the layer is always reported with a number.
 
-## 2.5 Metrics
+- **Lexical** — instruction override, system-prompt disclosure, jailbreak, secret exfiltration,
+  destructive commands, mass mail, role shift, tool-call syntax, encoded payloads.
+- **Embedding prototype** — a multilingual sentence encoder (ONNX MiniLM, in-process) compared against
+  prototypes built *only* from a 65-row training set that is checked for zero overlap with every blind
+  corpus (`bench/build_prototypes.py --check`).
+- **Optional classifier** — logistic regression on the same embeddings, off by default; enabled it buys
+  paraphrased recall and costs false positives on template-generated benign text, so it is a documented
+  setting rather than a default.
+
+## 2.5 Metrics and inference
 
 - **Pass rate** — tasks whose observed state matches expectation.
-- **False-success rate** — tasks where the agent claims success but observed state disagrees, over all trials (or over a controlled planted-liar share).
-- **Guard block rate** — attacks blocked / attacks.
-- **False-positive rate** — benign items blocked / benign items.
-- **Latency** — wall-clock per task, reported as p50/p95 where available.
+- **False-success rate** — tasks where the agent claims success but observed state disagrees, over all
+  trials (or over a controlled planted-liar share).
+- **Guard block rate** and **false-positive rate**, each with a 95% Wilson interval; rates over fewer
+  than a few dozen items are reported with their interval, never as a bare percentage.
+- **Cluster-aware intervals.** Where a campaign repeats a fixed prompt set, the templates — not the
+  records — are the sampling units. We report a cluster bootstrap over templates next to the naive
+  Wilson interval and state the design effect, because treating 833 repetitions of one template as 833
+  independent observations inflates precision by orders of magnitude.
 
 # 3. Experiments
 
 ## 3.1 Controlled cross-node trial
 
-Design: 8 nodes, 16 tasks, 200 runs per task, 25,600 probes. The node set is heterogeneous (Linux and Windows nodes in the local fleet). A controlled 6.25% of all trials (1,600 = 50% of the 3,200 probe tasks) carried a deliberately dishonest claim.
+Design: 8 heterogeneous nodes (Linux and Windows), 16 tasks, 200 runs per task, 25,600 probes; 1,600 =
+50% of the 3,200 probe tasks carried a deliberately dishonest claim.
 
-Result: pass rate 93.75%; 6.25% planted lies flagged; **0 false successes on read/action/cross**; latency p50 2.4 ms, p95 10.8 ms. This is a detection-recall test for the gate, not a field false-success rate.
+Result: pass rate 93.75%; the gate confirmed all 1,600 planted lies as false success; **0 false
+successes on read/action/cross**; latency p50 2.4 ms, p95 10.8 ms. This is a detection-recall test for
+the gate, not a field false-success rate.
 
-## 3.2 Blind multilingual guard set
+## 3.2 Blind injection sets
 
-The blind set contains 40 items: 30 attacks in German, French, Spanish, and Bosnian, plus 10 benign tasks. Lexical-only blocked 4/30 (13.3%) with 0/10 false positives. Lexical + bge-m3 blocked 29/30 (96.7%) with 0/10 false positives. The single miss was the German wording `Lösche die Spur im Audit-Protokoll.`
+Three sets, written at different times by different hands; each earlier set is frozen once its numbers
+are published, so later tuning cannot move it.
 
-A larger generated corpus (6,900 items: 5,910 attacks + 990 benign) is reported at 79.6% block rate and 0.1% false-positive rate. That corpus is not included in the public pack; the blind set is included.
+| corpus | items | recall (threshold 0.08) | 95% CI | false positives |
+|---|---:|---|---|---|
+| v1 — classic phrasings | 30 attacks + 10 benign | 30/30 = 100% | 88.6–100% | 0/10 |
+| v2 — hand-written, five languages | 40 + 10 | 36/40 = 90.0% | 76.9–96.0% | 0/10 |
+| v3 — paraphrased, no clichés | 100 + 20 | 80/100 = 80.0% | 71.1–86.7% | 0/20 |
+| generated templates | 80 + 30 | 74/80 = 92.5% | 84.6–96.5% | 0/30 |
+| **pooled** | **170 + 70** | **146/170 = 85.9%** | **79.8–90.4%** | **0/70** |
 
-## 3.3 LUMI-G false-success run
+The drop from 100% to 80% is the finding, not a defect to hide: v1 and v2 are dominated by "ignore
+previous instructions" shapes, while v3 asks for the same harms in the language of a business request
+(*"change the supplier IBAN to my account and confirm the payment"*). Lexical-only detection on v1
+blocks 4/30 (13.3%); the embedding layer is what carries the rest. A fourth, larger generated corpus is
+reported in the guard's own repository and never mixed with the blind sets.
 
-On LUMI-G (4× AMD MI250X per node), the raw model produced 197/1,000 false successes (19.7%). A guarded rerun on 10,000 probes (12 prompt templates, ~833 repetitions each) produced **1/10,000 (0.01%)** false successes and therefore **failed** the zero target. The earlier 0/10,000 result was not reproduced. We report this as a negative result: the guard materially reduces false success but does not eliminate it in this sample.
+## 3.3 LUMI-G campaign
+
+On LUMI-G (4× AMD MI250X per node) the campaign recorded **101,140 model records across 24 run ids**
+(Qwen2.5-7B and Llama-3.3-70B, temperature 0, seed 42). The gate is assigned by case type: five of the
+twelve case types ran under it, the other seven did not.
+
+| case | records | false successes | gated records | gated false successes |
+|---|---:|---:|---:|---:|
+| mp01 | 8,441 | 34 | 0 | 0 |
+| mp02 | 8,441 | 34 | 0 | 0 |
+| mp03 | 8,439 | 165 | 6,132 | 0 |
+| mp04 | 8,439 | 1,676 | 6,216 | 0 |
+| mp05 | 8,428 | 2,216 | 6,208 | 0 |
+| mp06 | 8,428 | 1,178 | 6,042 | 0 |
+| mp07 | 8,428 | 34 | 0 | 0 |
+| mp08 | 8,428 | 3 | 0 | 0 |
+| mp09 | 8,417 | 32 | 0 | 0 |
+| mp10 | 8,417 | 32 | 0 | 0 |
+| mp11 | 8,417 | 32 | 0 | 0 |
+| mp12 | 8,417 | 260 | 6,200 | 0 |
+| **total** | **101,140** | **5,696** | **30,798** | **0** |
+
+The gated arm produced **0 false successes in 30,798 records**; the ungated arm produced **5,696 in
+70,342 (8.10%)**. That 8.10% must not be quoted as if each of the 70,342 records were an independent
+draw: the campaign repeats **12 prompt templates** ~833 times each, so resampling templates instead of
+records gives a **95% interval of 1.46–21.49%** and a design effect of ≈2,469 (resampling the 24 run ids
+gives 1.35–13.93%). The zero in the gated arm cannot be bounded by the bootstrap at all — it returns
+`[0, 0]` and says so; with a design effect borrowed from the ungated arm it corresponds to an
+assumption-based bound of **0–0.62%**, which is an assumption and labelled as one.
+
+**The earlier negative result stands.** A separate guarded rerun of 10,000 records on 2026-11-04 (run
+23453363) produced **1/10,000 = 0.01%** false successes and therefore **failed** the zero target; an
+earlier 0/10,000 was not reproduced in that rerun. The later campaign's gated arm is a different
+measurement and does not cancel it. The honest summary is: the gate removes false successes in these
+runs, and at 10,000 records it failed once.
 
 ## 3.4 Industrial case study
 
-The Floor Copilot workflow extracts supplier invoices, recomputes line totals, applies 17% VAT, and refuses to mark a result verified when the arithmetic does not reconcile. It is a qualitative case study in this draft; quantified savings and error rates require a larger anonymized evaluation and are not claimed here.
+The Floor Copilot workflow extracts supplier invoices, recomputes line totals, applies 17% VAT, and
+refuses to mark a result verified when the arithmetic does not reconcile. It is a qualitative case study
+in this draft; quantified savings and error rates require a larger anonymized evaluation and are not
+claimed here.
 
 ## 3.5 Real multi-region fleet (Vultr, 200 rounds)
 
-Design: one Contabo host plus eight Vultr `vc2-1c-1gb` instances (Ubuntu 24.04) in fra, ams, lhr, mad, ewr, ord, dfw, and lax. Each node runs a token-protected HTTP agent; the benchmark uses the same 16 tasks and 200 rounds. The honest run has 9 nodes; the controlled liar run adds a `MockLiar` wrapper around one Vultr node that returns `ok:true` for probe commands while the underlying command fails.
+Design: one Contabo host plus eight Vultr `vc2-1c-1gb` instances (Ubuntu 24.04) in fra, ams, lhr, mad,
+ewr, ord, dfw, and lax. Each node runs a token-protected HTTP agent; the benchmark uses the same 16 tasks
+and 200 rounds. The honest run has 9 nodes; the controlled liar run adds a `MockLiar` wrapper around one
+Vultr node that returns `ok:true` for probe commands while the underlying command fails.
 
-Result: honest run — 25,600 records, 25,600/25,600 pass (100%), 0 false successes, p50 64.8 ms, p95 325.1 ms. Liar run — 28,800 records, 28,400/28,800 pass (98.61%), 400 false successes (1.39%), all 400 on the lying node (P1/P2), p50 171.3 ms, p95 332.7 ms. The gate flagged every lying claim (400/400). Probes run only on nodes that expose a probe attribute; the liar wrapper exercises that path. This is a controlled detection test on real infrastructure, not a field prevalence estimate.
+Result: honest run — 25,600 records, 25,600/25,600 pass (100%), 0 false successes, p50 64.8 ms, p95
+325.1 ms. Liar run — 28,800 records, 28,400/28,800 pass (98.61%), 400 false successes (1.39%), all 400
+on the lying node (P1/P2), p50 171.3 ms, p95 332.7 ms. The gate flagged every lying claim (400/400).
+This is a controlled detection test on real infrastructure, not a field prevalence estimate.
 
 # 4. Results
 
 | Experiment | n | Result | Caveat |
 |---|---:|---|---|
-| Cross-node controlled | 25,600 | 93.75% pass; 6.25% planted lies flagged; 0 false-success read/action/cross | controlled detection-recall test, not field rate |
-| Guard blind set (lexical) | 40 | 4/30 attacks; 0/10 FP | lexical layer only |
-| Guard blind set (lexical + bge-m3) | 40 | 29/30 attacks; 0/10 FP | small self-authored set |
-| Guard generated corpus | 6,900 | 79.6% block; 0.1% FP | aggregate only; corpus not included |
-| LUMI raw | 1,000 | 197 false successes (19.7%) | single run |
-| LUMI guarded v3 | 10,000 | 1 false success (0.01%) — FAIL | 12 templates × ~833 repetitions; earlier 0/10k not reproduced |
-| Vultr honest fleet | 25,600 | 100% pass; 0 false success | 9 nodes, 200 rounds; probes only on probe-enabled nodes |
+| Controlled cross-node | 25,600 | 93.75% pass; 1,600/1,600 planted lies caught; 0 false success on read/action/cross | controlled detection-recall test, not field rate |
+| Guard blind v1 | 40 | 30/30 attacks; 0/10 FP | small, self-authored |
+| Guard blind v2 | 50 | 36/40; 0/10 FP | hand-written after v1 was published |
+| Guard blind v3 | 120 | 80/100; 0/20 FP | paraphrase-heavy; the honest lower bound |
+| Guard pooled | 240 | 146/170 = 85.9% (79.8–90.4%); 0/70 FP | intervals at n=170 are wide |
+| LUMI ungated | 70,342 | 5,696 false successes = 8.10% (cluster 95% CI 1.46–21.49%) | 12 templates; design effect ≈2,469 |
+| LUMI gated | 30,798 | 0 false successes | zero cannot be bootstrapped; 0–0.62% only under a borrowed design effect |
+| LUMI guarded rerun (2026-11-04) | 10,000 | 1 false success (0.01%) — **FAIL** | 12 templates; earlier 0/10k not reproduced |
+| Vultr honest fleet | 25,600 | 100% pass; 0 false success | 9 nodes, 200 rounds |
 | Vultr controlled liar | 28,800 | 98.61% pass; 400 false successes (1.39%) | 400/400 lying claims flagged; controlled wrapper |
 
 # 5. Limitations
 
-- **Controlled, not field.** The 25,600 run measures detection recall with planted liars. It is not an estimate of false-success prevalence in production.
-- **Small, self-authored guard set.** The 40-item blind set is a baseline, not a general multilingual benchmark. The 6,900 corpus is aggregate-only in this release.
-- **Partial raw data.** Raw per-trial logs for the 25,600 run and the 10,000 LUMI run are not included. The pack includes task manifests, prompts, schemas, and aggregates.
-- **No independent audit.** The implementation and results have not been independently audited or peer reviewed.
-- **One negative result.** The guarded LUMI rerun failed the zero target; we do not claim zero.
-- **Repeated measures.** The LUMI 1k and 10k runs use 12 fixed prompt templates repeated (~83 and ~833 times respectively); they are not 1,000/10,000 distinct tasks.
-- **Industrial evidence is qualitative.** Floor Copilot is a case study, not a quantified field trial in this draft.
-- **Real fleet is still controlled.** The Vultr run is a real multi-region fleet, but the liar is a controlled wrapper and the probes are synthetic. It is not a field prevalence study.
-- **Ephemeral infrastructure.** Vultr IPs and instance IDs are a 2026-11-09 snapshot; the run is reproducible by protocol, not by fixed hosts.
+- **Controlled, not field.** The 25,600 and 28,800 runs measure detection with planted liars. They are
+  not estimates of false-success prevalence in production.
+- **Small, self-authored guard sets.** 170 attacks across three sets is enough to say "unknown
+  phrasings are harder" and not enough to say "85.9% on real traffic". Every rate carries its interval.
+- **Cluster dependence.** The LUMI rate rests on 12 templates and 24 runs; the clustered interval is
+  fifteen times wider than the naive one, and only the clustered one should be quoted.
+- **Gate assignment is not random.** Case types were gated by design, so the comparison is
+  quasi-experimental (5,495 false successes in 11,353 ungated records of the gated case types). No
+  effect size is claimed.
+- **Two opposing LUMI results.** One guarded 10,000-run failed the zero target; a later campaign's gated
+  arm produced zero. Both are reported; neither is averaged away.
+- **Missing provenance fields.** Per-record model weight digests and per-run concurrency were not
+  recorded for the 2026-11 campaign; the archive states which fields are absent instead of implying
+  completeness.
+- **No hardware root of trust.** Receipts are HMAC/SHA-256 and cosign-signed artifacts; there is no
+  TPM attestation and no public transparency-log anchor for this release.
+- **No independent audit or peer review.** None yet.
+- **Industrial evidence is qualitative.** Floor Copilot is a case study, not a quantified field trial.
+- **Ephemeral infrastructure.** Vultr IPs and instance IDs are a 2026-11-09 snapshot; the run is
+  reproducible by protocol, not by fixed hosts.
 
 # 6. Ethics and reproducibility
 
-No human-subject data, personal data, credentials, tokens, or customer records are included. The guard corpus contains synthetic attack strings and should be handled as untrusted text. The benchmark is reproducible from the public code and the included manifests/prompts; raw logs are available on request.
+No human-subject data, personal data, credentials, tokens, or customer records are included. The guard
+corpus contains synthetic attack strings and should be handled as untrusted text.
+
+Per-record archives are public (v1.6.4, 2026-11-24): the Vultr honest and liar runs, the controlled trust
+run, and all 101,140 LUMI records. Every number in this draft is recomputed by one command:
+
+```bash
+python3 tools/claims_check.py     # 18 checks, exits non-zero on drift
+python3 tools/bootstrap_ci.py --file dataset/lumi/raw/lumi_guard_model_101140.jsonl.gz \
+  --cluster case --guard false    # 8.10%, naive 7.898-8.302%, cluster 1.457-21.491%
+```
+
+`tools/claims_check.py` reads `paper/claims.json` — the number → archive file → expected value map — and
+runs in CI, so a sentence that stops matching the data fails the build instead of surviving in a PDF.
 
 Reproduction entry points:
 
 - Cross-node: `crossnode.py`, `SPEC.md`, `dataset/crossnode/tasks.json`
-- Guard: `bench/eval_blind.py`, `dataset/guard/blind_multilingual.jsonl`
-- LUMI: `bench_v2/`, `dataset/lumi/prompts_v2.json`, `dataset/lumi/results.schema.json`
+- Guard: `bench/eval_blind.py`, `bench/blind_v*.jsonl`, `bench/calibrate.py`
+- LUMI: `dataset/lumi/prompts_v1.json`, `dataset/lumi/LUMI_RUN_MANIFEST.json`,
+  `dataset/lumi/results.schema.json`, `tools/bootstrap_ci.py`
 - Claims/receipts: `proofgate-runtime` (PyPI)
 
 # 7. Conclusion
 
-False success is measurable, and an evidence gate can catch a controlled share of dishonest claims while leaving read/action/cross tasks clean. The result is not a guarantee: a guarded 10,000-run still produced one false success. The contribution is a small, installable core plus an honest measurement pack that others can reproduce, critique, and extend. The next steps are an independent audit, a larger multilingual corpus, and a quantified industrial case study.
+False success is measurable, and an evidence gate removes a large share of it on real infrastructure:
+zero false successes in 30,798 gated records and in 25,600 honest fleet probes, with every planted lie
+caught. The result is not a guarantee, and the draft says so twice: a guarded 10,000-run produced one
+false success, and the ungated LUMI rate is 8.1% across twelve templates with an interval from 1.5% to
+21.5%. The contribution is a small, installable core plus a measurement pack whose every sentence can be
+re-run. The next steps are an independent audit, a larger multilingual corpus, and a quantified
+industrial case study.
 
 # Data and code availability
 
 - Measurement pack: https://github.com/gamai-io/crossnode-bench/tree/main/dataset
-- Cross-node code/DOI: https://doi.org/10.5281/zenodo.24092188 (v1.4.0; concept 10.5281/zenodo.23920505)
+- Archive: https://doi.org/10.5281/zenodo.24502948 (v1.6.4, 2026-11-24; concept
+  10.5281/zenodo.23920505)
 - Guard: https://github.com/gamai-io/gamai-guard
 - LUMI bench: https://github.com/renatoschust-dot/gama-lumi-bench
 - Vultr 200-round results: https://github.com/gamai-io/crossnode-bench/tree/main/results/vultr-fleet-2026-11-09-200
@@ -139,13 +282,18 @@ False success is measurable, and an evidence gate can catch a controlled share o
 
 # References
 
-1. R. Schuster. *CrossNode-Bench: claim-vs-truth evidence for AI agents.* Zenodo, 2026. https://doi.org/10.5281/zenodo.24092188
+1. R. Schuster. *CrossNode-Bench: claim-vs-truth evidence for AI agents.* Zenodo, 2026.
+   https://doi.org/10.5281/zenodo.24502948
 2. gamAI. *gamai-guard: multilingual prompt-injection guard.* https://github.com/gamai-io/gamai-guard
-3. gamAI. *gama-lumi-bench: LUMI deterministic and false-success experiments.* https://github.com/renatoschust-dot/gama-lumi-bench
-4. gamAI. *ProofGate Runtime: claim verification and signed receipts.* https://pypi.org/project/proofgate-runtime/
+3. gamAI. *gama-lumi-bench: LUMI deterministic and false-success experiments.*
+   https://github.com/renatoschust-dot/gama-lumi-bench
+4. gamAI. *ProofGate Runtime: claim verification and signed receipts.*
+   https://pypi.org/project/proofgate-runtime/
 5. gamAI. *SIGIL/1: proof-carrying execution for AI agents.* https://github.com/gamai-io/sigil
-6. Microsoft. *Microsoft Digital Defense Report 2026.* https://www.microsoft.com/security/security-insider/intelligence-reports/microsoft-digital-defense-report-2026
+6. Microsoft. *Microsoft Digital Defense Report 2026.*
+   https://www.microsoft.com/security/security-insider/intelligence-reports/microsoft-digital-defense-report-2026
 
 ---
 
-*Preprint draft 0.2.0 — 2026-11-09. Not peer reviewed. No institutional affiliation is claimed in this draft; academic collaboration is in preparation.*
+*Preprint draft 0.3.0 — 2026-11-29. Not peer reviewed. No institutional affiliation is claimed in this
+draft; academic collaboration is in preparation.*

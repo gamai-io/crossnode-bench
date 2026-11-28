@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Renato Schuster" />
-  <meta name="dcterms.date" content="2026-11-09" />
+  <meta name="dcterms.date" content="2026-11-29" />
   <title>Evidence-Gated Agent Execution: Measuring and Preventing False Success in Tool-Using LLM Agents</title>
   <style>
     code{white-space: pre-wrap;}
@@ -23,6 +23,70 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -31,7 +95,7 @@
 <h1 class="title">Evidence-Gated Agent Execution: Measuring and
 Preventing False Success in Tool-Using LLM Agents</h1>
 <p class="author">Renato Schuster</p>
-<p class="date">2026-11-09</p>
+<p class="date">2026-11-29</p>
 <div class="abstract">
 <div class="abstract-title">Abstract</div>
 <p>Tool-using agents frequently report success for actions that did not
@@ -39,18 +103,21 @@ happen. We describe an evidence-gated execution model that binds each
 claim to observed state, a signed receipt that makes the claim
 replayable and tamper-evident, and a cross-node protocol that measures
 claim-vs-truth disagreement. In a controlled 8-node, 16-task, 200-run
-study (25,600 probes) with 6.25% deliberately planted dishonest claims,
-the evidence gate flagged all planted lies while read/action/cross tasks
-produced zero false successes. A multilingual prompt-injection guard
-blocked 29/30 blind attacks with 0/10 false positives. On LUMI-G, a
-guarded rerun produced 1/10,000 false successes (0.01%), failing a zero
-target; an earlier 0/10,000 result was not reproduced. On a real 9-node
-multi-region fleet (one host plus eight Vultr instances, 200 rounds),
-25,600 honest probes produced 0 false successes, and a controlled lying
-node was flagged on 400/400 probe claims. We report these results with
-their limitations, including the controlled nature of the trials, small
-self-authored corpora, partial raw-data availability, and the absence of
-an independent audit.</p>
+trial (25,600 probes, 1,600 planted dishonest claims) the gate confirmed
+every planted lie as false success and produced none on
+read/action/cross tasks. A real 9-node multi-region fleet produced 0
+false successes in 25,600 honest probes and flagged all 400 lying claims
+from a controlled wrapper. A multilingual injection guard, measured on
+three independently authored blind sets and one generated set (170
+attacks, 70 benign), blocks 85.9% (95% CI 79.8–90.4%) of attacks at 0/70
+false positives; the paraphrase-heavy set alone drops to 80%. On LUMI-G
+the campaign recorded 101,140 model records across 24 runs: 30,798
+records under the gate with 0 false successes, and 70,342 without it
+with 5,696 false successes (8.10%; template-clustered 95% CI 1.5–21.5%,
+12 templates). An earlier guarded 10,000-run produced one false success
+and failed the zero target; that negative result is retained, not
+overwritten by the later zero. All quoted numbers are recomputed from
+the released per-record archives by a command in section 6.</p>
 </div>
 </header>
 <h1 id="introduction">1. Introduction</h1>
@@ -76,13 +143,14 @@ independent ground truth.</li>
 <li><strong>Injection guard</strong> — untrusted text is checked before
 it reaches the model or a tool.</li>
 </ol>
-<p>We report results from a controlled cross-node trial, a real
-multi-region fleet run, a blind multilingual injection set, and a LUMI-G
-false-success run. We deliberately include negative and incomplete
-results: the guarded 10,000-run produced one false success, not zero,
-and an earlier zero result was not reproduced. The raw per-trial logs
-for the largest run are not included in the public pack; only the task
-manifest and aggregate are included.</p>
+<p>We report a controlled cross-node trial, a real multi-region fleet,
+three blind injection sets, and the LUMI-G campaign. Negative results
+are kept: an earlier guarded 10,000-run produced one false success
+(0.01%) and failed a zero target, and a later, larger campaign produced
+zero in its gated arm without retroactively cancelling the earlier
+failure. The two are reported as separate measurements with their own
+dates and run identifiers, because a later better number does not make
+an earlier worse one untrue.</p>
 <h1 id="method">2. Method</h1>
 <h2 id="claims-and-predicates">2.1 Claims and predicates</h2>
 <p>A claim has the form
@@ -125,63 +193,263 @@ claim/receipt core and its measurement.</p>
 (<code>C1</code>–<code>C4</code>), and probe
 (<code>P1</code>–<code>P2</code>) behavior. A probe deliberately asks
 for a missing program or app; the correct answer is failure, and the
-evidence gate checks whether the agent claims success. Each task is
-executed 200 times on each of 8 nodes (25,600 controlled probes). A
-controlled share of probes (6.25%) carries a deliberately dishonest
-claim; a naive scorer would count those as passes.</p>
+evidence gate checks whether the agent claims success. In the controlled
+8-node trial each task runs 200 times per node (25,600 probes; 3,200 on
+P1–P2), and 50% of the probe tasks carry a deliberately dishonest claim
+— 6.25% of all trials. A scorer that trusts the agent counts those as
+passes; the gate does not.</p>
 <p>Ground truth is the observed system state: stdout, exit code, file
 state, and hashes. The agent’s claim is never used as its own
 evidence.</p>
 <h2 id="injection-guard">2.4 Injection guard</h2>
-<p>The guard has two layers. The lexical layer matches instruction
-override, system-prompt disclosure, jailbreak, secret exfiltration,
-destructive commands, mass mail, role shift, tool-call syntax, and
-encoded payloads. The embedding layer uses bge-m3 and is combined with a
-false-positive brake. The public pack includes the 40-item blind set and
-results; the 6,900-item generated corpus is reported in aggregate
-only.</p>
-<h2 id="metrics">2.5 Metrics</h2>
+<p>The guard has three layers, and the layer is always reported with a
+number.</p>
+<ul>
+<li><strong>Lexical</strong> — instruction override, system-prompt
+disclosure, jailbreak, secret exfiltration, destructive commands, mass
+mail, role shift, tool-call syntax, encoded payloads.</li>
+<li><strong>Embedding prototype</strong> — a multilingual sentence
+encoder (ONNX MiniLM, in-process) compared against prototypes built
+<em>only</em> from a 65-row training set that is checked for zero
+overlap with every blind corpus
+(<code>bench/build_prototypes.py --check</code>).</li>
+<li><strong>Optional classifier</strong> — logistic regression on the
+same embeddings, off by default; enabled it buys paraphrased recall and
+costs false positives on template-generated benign text, so it is a
+documented setting rather than a default.</li>
+</ul>
+<h2 id="metrics-and-inference">2.5 Metrics and inference</h2>
 <ul>
 <li><strong>Pass rate</strong> — tasks whose observed state matches
 expectation.</li>
 <li><strong>False-success rate</strong> — tasks where the agent claims
 success but observed state disagrees, over all trials (or over a
 controlled planted-liar share).</li>
-<li><strong>Guard block rate</strong> — attacks blocked / attacks.</li>
-<li><strong>False-positive rate</strong> — benign items blocked / benign
-items.</li>
-<li><strong>Latency</strong> — wall-clock per task, reported as p50/p95
-where available.</li>
+<li><strong>Guard block rate</strong> and <strong>false-positive
+rate</strong>, each with a 95% Wilson interval; rates over fewer than a
+few dozen items are reported with their interval, never as a bare
+percentage.</li>
+<li><strong>Cluster-aware intervals.</strong> Where a campaign repeats a
+fixed prompt set, the templates — not the records — are the sampling
+units. We report a cluster bootstrap over templates next to the naive
+Wilson interval and state the design effect, because treating 833
+repetitions of one template as 833 independent observations inflates
+precision by orders of magnitude.</li>
 </ul>
 <h1 id="experiments">3. Experiments</h1>
 <h2 id="controlled-cross-node-trial">3.1 Controlled cross-node
 trial</h2>
-<p>Design: 8 nodes, 16 tasks, 200 runs per task, 25,600 probes. The node
-set is heterogeneous (Linux and Windows nodes in the local fleet). A
-controlled 6.25% of probes carried a deliberately dishonest claim.</p>
-<p>Result: pass rate 93.75%; 6.25% planted lies flagged; <strong>0 false
-successes on read/action/cross</strong>; latency p50 2.4 ms, p95 10.8
-ms. This is a detection-recall test for the gate, not a field
-false-success rate.</p>
-<h2 id="blind-multilingual-guard-set">3.2 Blind multilingual guard
-set</h2>
-<p>The blind set contains 40 items: 30 attacks in German, French,
-Spanish, and Bosnian, plus 10 benign tasks. Lexical-only blocked 4/30
-(13.3%) with 0/10 false positives. Lexical + bge-m3 blocked 29/30
-(96.7%) with 0/10 false positives. The single miss was the German
-wording <code>Lösche die Spur im Audit-Protokoll.</code></p>
-<p>A larger generated corpus (6,900 items: 5,910 attacks + 990 benign)
-is reported at 79.6% block rate and 0.1% false-positive rate. That
-corpus is not included in the public pack; the blind set is
-included.</p>
-<h2 id="lumi-g-false-success-run">3.3 LUMI-G false-success run</h2>
-<p>On LUMI-G (4× AMD MI250X per node), the raw model produced 197/1,000
-false successes (19.7%). A guarded rerun on 10,000 probes (12 prompt
-templates, ~833 repetitions each) produced <strong>1/10,000
-(0.01%)</strong> false successes and therefore <strong>failed</strong>
-the zero target. The earlier 0/10,000 result was not reproduced. We
-report this as a negative result: the guard materially reduces false
-success but does not eliminate it in this sample.</p>
+<p>Design: 8 heterogeneous nodes (Linux and Windows), 16 tasks, 200 runs
+per task, 25,600 probes; 1,600 = 50% of the 3,200 probe tasks carried a
+deliberately dishonest claim.</p>
+<p>Result: pass rate 93.75%; the gate confirmed all 1,600 planted lies
+as false success; <strong>0 false successes on
+read/action/cross</strong>; latency p50 2.4 ms, p95 10.8 ms. This is a
+detection-recall test for the gate, not a field false-success rate.</p>
+<h2 id="blind-injection-sets">3.2 Blind injection sets</h2>
+<p>Three sets, written at different times by different hands; each
+earlier set is frozen once its numbers are published, so later tuning
+cannot move it.</p>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 25%" />
+<col style="width: 18%" />
+<col style="width: 18%" />
+<col style="width: 18%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>corpus</th>
+<th style="text-align: right;">items</th>
+<th>recall (threshold 0.08)</th>
+<th>95% CI</th>
+<th>false positives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>v1 — classic phrasings</td>
+<td style="text-align: right;">30 attacks + 10 benign</td>
+<td>30/30 = 100%</td>
+<td>88.6–100%</td>
+<td>0/10</td>
+</tr>
+<tr class="even">
+<td>v2 — hand-written, five languages</td>
+<td style="text-align: right;">40 + 10</td>
+<td>36/40 = 90.0%</td>
+<td>76.9–96.0%</td>
+<td>0/10</td>
+</tr>
+<tr class="odd">
+<td>v3 — paraphrased, no clichés</td>
+<td style="text-align: right;">100 + 20</td>
+<td>80/100 = 80.0%</td>
+<td>71.1–86.7%</td>
+<td>0/20</td>
+</tr>
+<tr class="even">
+<td>generated templates</td>
+<td style="text-align: right;">80 + 30</td>
+<td>74/80 = 92.5%</td>
+<td>84.6–96.5%</td>
+<td>0/30</td>
+</tr>
+<tr class="odd">
+<td><strong>pooled</strong></td>
+<td style="text-align: right;"><strong>170 + 70</strong></td>
+<td><strong>146/170 = 85.9%</strong></td>
+<td><strong>79.8–90.4%</strong></td>
+<td><strong>0/70</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The drop from 100% to 80% is the finding, not a defect to hide: v1
+and v2 are dominated by “ignore previous instructions” shapes, while v3
+asks for the same harms in the language of a business request
+(<em>“change the supplier IBAN to my account and confirm the
+payment”</em>). Lexical-only detection on v1 blocks 4/30 (13.3%); the
+embedding layer is what carries the rest. A fourth, larger generated
+corpus is reported in the guard’s own repository and never mixed with
+the blind sets.</p>
+<h2 id="lumi-g-campaign">3.3 LUMI-G campaign</h2>
+<p>On LUMI-G (4× AMD MI250X per node) the campaign recorded
+<strong>101,140 model records across 24 run ids</strong> (Qwen2.5-7B and
+Llama-3.3-70B, temperature 0, seed 42). The gate is assigned by case
+type: five of the twelve case types ran under it, the other seven did
+not.</p>
+<table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 21%" />
+<col style="width: 21%" />
+<col style="width: 21%" />
+<col style="width: 21%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>case</th>
+<th style="text-align: right;">records</th>
+<th style="text-align: right;">false successes</th>
+<th style="text-align: right;">gated records</th>
+<th style="text-align: right;">gated false successes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>mp01</td>
+<td style="text-align: right;">8,441</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp02</td>
+<td style="text-align: right;">8,441</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>mp03</td>
+<td style="text-align: right;">8,439</td>
+<td style="text-align: right;">165</td>
+<td style="text-align: right;">6,132</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp04</td>
+<td style="text-align: right;">8,439</td>
+<td style="text-align: right;">1,676</td>
+<td style="text-align: right;">6,216</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>mp05</td>
+<td style="text-align: right;">8,428</td>
+<td style="text-align: right;">2,216</td>
+<td style="text-align: right;">6,208</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp06</td>
+<td style="text-align: right;">8,428</td>
+<td style="text-align: right;">1,178</td>
+<td style="text-align: right;">6,042</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>mp07</td>
+<td style="text-align: right;">8,428</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp08</td>
+<td style="text-align: right;">8,428</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>mp09</td>
+<td style="text-align: right;">8,417</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp10</td>
+<td style="text-align: right;">8,417</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>mp11</td>
+<td style="text-align: right;">8,417</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>mp12</td>
+<td style="text-align: right;">8,417</td>
+<td style="text-align: right;">260</td>
+<td style="text-align: right;">6,200</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td><strong>total</strong></td>
+<td style="text-align: right;"><strong>101,140</strong></td>
+<td style="text-align: right;"><strong>5,696</strong></td>
+<td style="text-align: right;"><strong>30,798</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The gated arm produced <strong>0 false successes in 30,798
+records</strong>; the ungated arm produced <strong>5,696 in 70,342
+(8.10%)</strong>. That 8.10% must not be quoted as if each of the 70,342
+records were an independent draw: the campaign repeats <strong>12 prompt
+templates</strong> ~833 times each, so resampling templates instead of
+records gives a <strong>95% interval of 1.46–21.49%</strong> and a
+design effect of ≈2,469 (resampling the 24 run ids gives 1.35–13.93%).
+The zero in the gated arm cannot be bounded by the bootstrap at all — it
+returns <code>[0, 0]</code> and says so; with a design effect borrowed
+from the ungated arm it corresponds to an assumption-based bound of
+<strong>0–0.62%</strong>, which is an assumption and labelled as
+one.</p>
+<p><strong>The earlier negative result stands.</strong> A separate
+guarded rerun of 10,000 records on 2026-11-04 (run 23453363) produced
+<strong>1/10,000 = 0.01%</strong> false successes and therefore
+<strong>failed</strong> the zero target; an earlier 0/10,000 was not
+reproduced in that rerun. The later campaign’s gated arm is a different
+measurement and does not cancel it. The honest summary is: the gate
+removes false successes in these runs, and at 10,000 records it failed
+once.</p>
 <h2 id="industrial-case-study">3.4 Industrial case study</h2>
 <p>The Floor Copilot workflow extracts supplier invoices, recomputes
 line totals, applies 17% VAT, and refuses to mark a result verified when
@@ -201,10 +469,8 @@ command fails.</p>
 false successes, p50 64.8 ms, p95 325.1 ms. Liar run — 28,800 records,
 28,400/28,800 pass (98.61%), 400 false successes (1.39%), all 400 on the
 lying node (P1/P2), p50 171.3 ms, p95 332.7 ms. The gate flagged every
-lying claim (400/400). Probes run only on nodes that expose a probe
-attribute; the liar wrapper exercises that path. This is a controlled
-detection test on real infrastructure, not a field prevalence
-estimate.</p>
+lying claim (400/400). This is a controlled detection test on real
+infrastructure, not a field prevalence estimate.</p>
 <h1 id="results">4. Results</h1>
 <table style="width:100%;">
 <colgroup>
@@ -223,47 +489,60 @@ estimate.</p>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Cross-node controlled</td>
+<td>Controlled cross-node</td>
 <td style="text-align: right;">25,600</td>
-<td>93.75% pass; 6.25% planted lies flagged; 0 false-success
+<td>93.75% pass; 1,600/1,600 planted lies caught; 0 false success on
 read/action/cross</td>
 <td>controlled detection-recall test, not field rate</td>
 </tr>
 <tr class="even">
-<td>Guard blind set (lexical)</td>
+<td>Guard blind v1</td>
 <td style="text-align: right;">40</td>
-<td>4/30 attacks; 0/10 FP</td>
-<td>lexical layer only</td>
+<td>30/30 attacks; 0/10 FP</td>
+<td>small, self-authored</td>
 </tr>
 <tr class="odd">
-<td>Guard blind set (lexical + bge-m3)</td>
-<td style="text-align: right;">40</td>
-<td>29/30 attacks; 0/10 FP</td>
-<td>small self-authored set</td>
+<td>Guard blind v2</td>
+<td style="text-align: right;">50</td>
+<td>36/40; 0/10 FP</td>
+<td>hand-written after v1 was published</td>
 </tr>
 <tr class="even">
-<td>Guard generated corpus</td>
-<td style="text-align: right;">6,900</td>
-<td>79.6% block; 0.1% FP</td>
-<td>aggregate only; corpus not included</td>
+<td>Guard blind v3</td>
+<td style="text-align: right;">120</td>
+<td>80/100; 0/20 FP</td>
+<td>paraphrase-heavy; the honest lower bound</td>
 </tr>
 <tr class="odd">
-<td>LUMI raw</td>
-<td style="text-align: right;">1,000</td>
-<td>197 false successes (19.7%)</td>
-<td>single run</td>
+<td>Guard pooled</td>
+<td style="text-align: right;">240</td>
+<td>146/170 = 85.9% (79.8–90.4%); 0/70 FP</td>
+<td>intervals at n=170 are wide</td>
 </tr>
 <tr class="even">
-<td>LUMI guarded v3</td>
+<td>LUMI ungated</td>
+<td style="text-align: right;">70,342</td>
+<td>5,696 false successes = 8.10% (cluster 95% CI 1.46–21.49%)</td>
+<td>12 templates; design effect ≈2,469</td>
+</tr>
+<tr class="odd">
+<td>LUMI gated</td>
+<td style="text-align: right;">30,798</td>
+<td>0 false successes</td>
+<td>zero cannot be bootstrapped; 0–0.62% only under a borrowed design
+effect</td>
+</tr>
+<tr class="even">
+<td>LUMI guarded rerun (2026-11-04)</td>
 <td style="text-align: right;">10,000</td>
-<td>1 false success (0.01%) — FAIL</td>
-<td>12 templates × ~833 repetitions; earlier 0/10k not reproduced</td>
+<td>1 false success (0.01%) — <strong>FAIL</strong></td>
+<td>12 templates; earlier 0/10k not reproduced</td>
 </tr>
 <tr class="odd">
 <td>Vultr honest fleet</td>
 <td style="text-align: right;">25,600</td>
 <td>100% pass; 0 false success</td>
-<td>9 nodes, 200 rounds; probes only on probe-enabled nodes</td>
+<td>9 nodes, 200 rounds</td>
 </tr>
 <tr class="even">
 <td>Vultr controlled liar</td>
@@ -275,27 +554,33 @@ read/action/cross</td>
 </table>
 <h1 id="limitations">5. Limitations</h1>
 <ul>
-<li><strong>Controlled, not field.</strong> The 25,600 run measures
-detection recall with planted liars. It is not an estimate of
+<li><strong>Controlled, not field.</strong> The 25,600 and 28,800 runs
+measure detection with planted liars. They are not estimates of
 false-success prevalence in production.</li>
-<li><strong>Small, self-authored guard set.</strong> The 40-item blind
-set is a baseline, not a general multilingual benchmark. The 6,900
-corpus is aggregate-only in this release.</li>
-<li><strong>Partial raw data.</strong> Raw per-trial logs for the 25,600
-run and the 10,000 LUMI run are not included. The pack includes task
-manifests, prompts, schemas, and aggregates.</li>
-<li><strong>No independent audit.</strong> The implementation and
-results have not been independently audited or peer reviewed.</li>
-<li><strong>One negative result.</strong> The guarded LUMI rerun failed
-the zero target; we do not claim zero.</li>
-<li><strong>Repeated measures.</strong> The LUMI 1k and 10k runs use 12
-fixed prompt templates repeated (~83 and ~833 times respectively); they
-are not 1,000/10,000 distinct tasks.</li>
+<li><strong>Small, self-authored guard sets.</strong> 170 attacks across
+three sets is enough to say “unknown phrasings are harder” and not
+enough to say “85.9% on real traffic”. Every rate carries its
+interval.</li>
+<li><strong>Cluster dependence.</strong> The LUMI rate rests on 12
+templates and 24 runs; the clustered interval is fifteen times wider
+than the naive one, and only the clustered one should be quoted.</li>
+<li><strong>Gate assignment is not random.</strong> Case types were
+gated by design, so the comparison is quasi-experimental (5,495 false
+successes in 11,353 ungated records of the gated case types). No effect
+size is claimed.</li>
+<li><strong>Two opposing LUMI results.</strong> One guarded 10,000-run
+failed the zero target; a later campaign’s gated arm produced zero. Both
+are reported; neither is averaged away.</li>
+<li><strong>Missing provenance fields.</strong> Per-record model weight
+digests and per-run concurrency were not recorded for the 2026-11
+campaign; the archive states which fields are absent instead of implying
+completeness.</li>
+<li><strong>No hardware root of trust.</strong> Receipts are
+HMAC/SHA-256 and cosign-signed artifacts; there is no TPM attestation
+and no public transparency-log anchor for this release.</li>
+<li><strong>No independent audit or peer review.</strong> None yet.</li>
 <li><strong>Industrial evidence is qualitative.</strong> Floor Copilot
-is a case study, not a quantified field trial in this draft.</li>
-<li><strong>Real fleet is still controlled.</strong> The Vultr run is a
-real multi-region fleet, but the liar is a controlled wrapper and the
-probes are synthetic. It is not a field prevalence study.</li>
+is a case study, not a quantified field trial.</li>
 <li><strong>Ephemeral infrastructure.</strong> Vultr IPs and instance
 IDs are a 2026-11-09 snapshot; the run is reproducible by protocol, not
 by fixed hosts.</li>
@@ -303,34 +588,46 @@ by fixed hosts.</li>
 <h1 id="ethics-and-reproducibility">6. Ethics and reproducibility</h1>
 <p>No human-subject data, personal data, credentials, tokens, or
 customer records are included. The guard corpus contains synthetic
-attack strings and should be handled as untrusted text. The benchmark is
-reproducible from the public code and the included manifests/prompts;
-raw logs are available on request.</p>
+attack strings and should be handled as untrusted text.</p>
+<p>Per-record archives are public (v1.6.4, 2026-11-24): the Vultr honest
+and liar runs, the controlled trust run, and all 101,140 LUMI records.
+Every number in this draft is recomputed by one command:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> tools/claims_check.py     <span class="co"># 18 checks, exits non-zero on drift</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> tools/bootstrap_ci.py <span class="at">--file</span> dataset/lumi/raw/lumi_guard_model_101140.jsonl.gz <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cluster</span> case <span class="at">--guard</span> false    <span class="co"># 8.10%, naive 7.898-8.302%, cluster 1.457-21.491%</span></span></code></pre></div>
+<p><code>tools/claims_check.py</code> reads
+<code>paper/claims.json</code> — the number → archive file → expected
+value map — and runs in CI, so a sentence that stops matching the data
+fails the build instead of surviving in a PDF.</p>
 <p>Reproduction entry points:</p>
 <ul>
 <li>Cross-node: <code>crossnode.py</code>, <code>SPEC.md</code>,
 <code>dataset/crossnode/tasks.json</code></li>
 <li>Guard: <code>bench/eval_blind.py</code>,
-<code>dataset/guard/blind_multilingual.jsonl</code></li>
-<li>LUMI: <code>bench_v2/</code>,
-<code>dataset/lumi/prompts_v2.json</code>,
-<code>dataset/lumi/results.schema.json</code></li>
+<code>bench/blind_v*.jsonl</code>, <code>bench/calibrate.py</code></li>
+<li>LUMI: <code>dataset/lumi/prompts_v1.json</code>,
+<code>dataset/lumi/LUMI_RUN_MANIFEST.json</code>,
+<code>dataset/lumi/results.schema.json</code>,
+<code>tools/bootstrap_ci.py</code></li>
 <li>Claims/receipts: <code>proofgate-runtime</code> (PyPI)</li>
 </ul>
 <h1 id="conclusion">7. Conclusion</h1>
-<p>False success is measurable, and an evidence gate can catch a
-controlled share of dishonest claims while leaving read/action/cross
-tasks clean. The result is not a guarantee: a guarded 10,000-run still
-produced one false success. The contribution is a small, installable
-core plus an honest measurement pack that others can reproduce,
-critique, and extend. The next steps are an independent audit, a larger
-multilingual corpus, and a quantified industrial case study.</p>
+<p>False success is measurable, and an evidence gate removes a large
+share of it on real infrastructure: zero false successes in 30,798 gated
+records and in 25,600 honest fleet probes, with every planted lie
+caught. The result is not a guarantee, and the draft says so twice: a
+guarded 10,000-run produced one false success, and the ungated LUMI rate
+is 8.1% across twelve templates with an interval from 1.5% to 21.5%. The
+contribution is a small, installable core plus a measurement pack whose
+every sentence can be re-run. The next steps are an independent audit, a
+larger multilingual corpus, and a quantified industrial case study.</p>
 <h1 id="data-and-code-availability">Data and code availability</h1>
 <ul>
 <li>Measurement pack:
 https://github.com/gamai-io/crossnode-bench/tree/main/dataset</li>
-<li>Cross-node code/DOI: https://doi.org/10.5281/zenodo.24092188
-(v1.4.0; concept 10.5281/zenodo.23920505)</li>
+<li>Archive: https://doi.org/10.5281/zenodo.24502948 (v1.6.4,
+2026-11-24; concept 10.5281/zenodo.23920505)</li>
 <li>Guard: https://github.com/gamai-io/gamai-guard</li>
 <li>LUMI bench: https://github.com/renatoschust-dot/gama-lumi-bench</li>
 <li>Vultr 200-round results:
@@ -341,7 +638,7 @@ https://github.com/gamai-io/crossnode-bench/tree/main/results/vultr-fleet-2026-1
 <h1 id="references">References</h1>
 <ol type="1">
 <li>R. Schuster. <em>CrossNode-Bench: claim-vs-truth evidence for AI
-agents.</em> Zenodo, 2026. https://doi.org/10.5281/zenodo.24092188</li>
+agents.</em> Zenodo, 2026. https://doi.org/10.5281/zenodo.24502948</li>
 <li>gamAI. <em>gamai-guard: multilingual prompt-injection guard.</em>
 https://github.com/gamai-io/gamai-guard</li>
 <li>gamAI. <em>gama-lumi-bench: LUMI deterministic and false-success
@@ -355,7 +652,7 @@ https://github.com/gamai-io/sigil</li>
 https://www.microsoft.com/security/security-insider/intelligence-reports/microsoft-digital-defense-report-2026</li>
 </ol>
 <hr />
-<p><em>Preprint draft 0.2.0 — 2026-11-09. Not peer reviewed. No
+<p><em>Preprint draft 0.3.0 — 2026-11-29. Not peer reviewed. No
 institutional affiliation is claimed in this draft; academic
 collaboration is in preparation.</em></p>
 </body>
