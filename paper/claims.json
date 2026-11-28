@@ -1,0 +1,18 @@
+{
+ "format": "crossnode-claims/1",
+ "note": "Every number the README and manuscript quote, with the archive file it comes from. tools/claims_check.py recomputes them and fails on drift.",
+ "files": {
+  "honest": {"path": "results/vultr-fleet-2026-11-09-200/honest/evidence.jsonl.gz"},
+  "liar": {"path": "results/vultr-fleet-2026-11-09-200/liar/evidence.jsonl.gz"},
+  "trust": {"path": "dataset/lumi/raw/trust_evidence_25600.jsonl.gz"},
+  "lumi": {"path": "dataset/lumi/raw/lumi_guard_model_101140.jsonl.gz"}
+ },
+ "expected": {
+  "honest": {"records": 25600, "false_success": 0},
+  "liar": {"records": 28800, "false_success": 400},
+  "trust": {"records": 25600, "false_success": 1600},
+  "lumi": {"records": 101140, "false_success": 5696, "gated": 30798, "gated_false_success": 0,
+           "ungated": 70342, "ungated_false_success": 5696}
+ },
+ "lumi_ungated_rate_pct": 8.10
+}
