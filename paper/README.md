@@ -39,6 +39,6 @@ The draft states its limitations explicitly, and three of them changed from 0.2.
   campaign.
 
 Unchanged limitations: the fleet and liar runs are controlled detection tests, not field rates; the
-guard sets are self-authored and small (170 attacks, intervals given); the gate is assigned by case type,
+guard sets are self-authored and small (250 attacks, intervals given); the gate is assigned by case type,
 so the comparison is quasi-experimental with no effect size claimed; there is no independent audit or
 peer review.

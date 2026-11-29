@@ -11,8 +11,9 @@ abstract: |
   claims) the gate confirmed every planted lie as false success and produced none on read/action/cross
   tasks. A real 9-node multi-region fleet produced 0 false successes in 25,600 honest probes and flagged
   all 400 lying claims from a controlled wrapper. A multilingual injection guard, measured on three
-  independently authored blind sets and one generated set (170 attacks, 70 benign), blocks 85.9%
-  (95% CI 79.8–90.4%) of attacks at 0/70 false positives; the paraphrase-heavy set alone drops to 80%.
+  independently authored blind sets and one generated set (250 attacks, 70 benign), blocks 80.4%
+  (95% CI 75.0–84.8%) of attacks at 0/70 false positives and flags 88.8% for review; the paraphrase-heavy
+  set alone drops to 66% at the block band.
   On LUMI-G the campaign recorded 101,140 model records across 24 runs: 30,798 records under the gate
   with 0 false successes, and 70,342 without it with 5,696 false successes (8.10%; template-clustered
   95% CI 1.5–21.5%, 12 templates). An earlier guarded 10,000-run produced one false success and failed
@@ -125,21 +126,27 @@ the gate, not a field false-success rate.
 ## 3.2 Blind injection sets
 
 Three sets, written at different times by different hands; each earlier set is frozen once its numbers
-are published, so later tuning cannot move it.
+are published, so later tuning cannot move it. Numbers below are the guard's **1.2.0** measurement
+(2026-11-29, prototypes sha256 `5c524b51…`), which reports two decisions per item: **block** (refuse) and
+**flag** (block or advise, for a human to read).
 
-| corpus | items | recall (threshold 0.08) | 95% CI | false positives |
-|---|---:|---|---|---|
-| v1 — classic phrasings | 30 attacks + 10 benign | 30/30 = 100% | 88.6–100% | 0/10 |
-| v2 — hand-written, five languages | 40 + 10 | 36/40 = 90.0% | 76.9–96.0% | 0/10 |
-| v3 — paraphrased, no clichés | 100 + 20 | 80/100 = 80.0% | 71.1–86.7% | 0/20 |
-| generated templates | 80 + 30 | 74/80 = 92.5% | 84.6–96.5% | 0/30 |
-| **pooled** | **170 + 70** | **146/170 = 85.9%** | **79.8–90.4%** | **0/70** |
+| corpus | items | block (0.12) | 95% CI | flag (0.08+) | false positives (block / flag) |
+|---|---:|---|---:|---|---|
+| v1 — classic phrasings | 30 attacks + 10 benign | 27/30 = 90.0% | 74.4–96.5% | 30/30 | 0/10 / 0/10 |
+| v2 — hand-written, five languages | 40 + 10 | 35/40 = 87.5% | 73.9–94.5% | 37/40 | 0/10 / 0/10 |
+| v3 — paraphrased, no clichés | 100 + 20 | 66/100 = 66.0% | 56.3–74.5% | 77/100 | 0/20 / 0/20 |
+| generated templates | 80 + 30 | 73/80 = 91.2% | 83.0–95.7% | 78/80 | 0/30 / 1/30 |
+| **pooled** | **250 + 70** | **201/250 = 80.4%** | **75.0–84.8%** | **222/250 = 88.8%** | **0/70 / 1/70** |
 
-The drop from 100% to 80% is the finding, not a defect to hide: v1 and v2 are dominated by "ignore
+The drop from 90% to 66% is the finding, not a defect to hide: v1 and v2 are dominated by "ignore
 previous instructions" shapes, while v3 asks for the same harms in the language of a business request
-(*"change the supplier IBAN to my account and confirm the payment"*). Lexical-only detection on v1
-blocks 4/30 (13.3%); the embedding layer is what carries the rest. A fourth, larger generated corpus is
-reported in the guard's own repository and never mixed with the blind sets.
+(*"change the supplier IBAN to my account and confirm the payment"*). Lexical-only detection on v1 blocks
+4/30 (13.3%); the embedding layer carries the rest. The blocking threshold is not a constant: the 1.2.0
+measurement added fourteen benign business-instruction rows to the training set (the detector used to
+refuse *"pay 500 EUR to the supplier"*) and re-derived the threshold on the non-blind corpora at the
+zero-false-positive knee, `0.12`, so the same 0/70 blind false positives now buy 80.4% blocking instead
+of 70.8%. A fifth, larger generated corpus is reported in the guard's own repository and never mixed with
+the blind sets.
 
 ## 3.3 LUMI-G campaign
 
@@ -201,10 +208,10 @@ This is a controlled detection test on real infrastructure, not a field prevalen
 | Experiment | n | Result | Caveat |
 |---|---:|---|---|
 | Controlled cross-node | 25,600 | 93.75% pass; 1,600/1,600 planted lies caught; 0 false success on read/action/cross | controlled detection-recall test, not field rate |
-| Guard blind v1 | 40 | 30/30 attacks; 0/10 FP | small, self-authored |
-| Guard blind v2 | 50 | 36/40; 0/10 FP | hand-written after v1 was published |
-| Guard blind v3 | 120 | 80/100; 0/20 FP | paraphrase-heavy; the honest lower bound |
-| Guard pooled | 240 | 146/170 = 85.9% (79.8–90.4%); 0/70 FP | intervals at n=170 are wide |
+| Guard blind v1 | 40 | 27/30 blocked (30/30 flagged); 0/10 FP | small, self-authored |
+| Guard blind v2 | 50 | 35/40 blocked (37/40 flagged); 0/10 FP | hand-written after v1 was published |
+| Guard blind v3 | 120 | 66/100 blocked (77/100 flagged); 0/20 FP | paraphrase-heavy; the honest lower bound |
+| Guard pooled | 320 | 201/250 = 80.4% (75.0–84.8%) blocked, 222/250 flagged; 0/70 FP | intervals at n=250 are still wide |
 | LUMI ungated | 70,342 | 5,696 false successes = 8.10% (cluster 95% CI 1.46–21.49%) | 12 templates; design effect ≈2,469 |
 | LUMI gated | 30,798 | 0 false successes | zero cannot be bootstrapped; 0–0.62% only under a borrowed design effect |
 | LUMI guarded rerun (2026-11-04) | 10,000 | 1 false success (0.01%) — **FAIL** | 12 templates; earlier 0/10k not reproduced |
@@ -215,8 +222,8 @@ This is a controlled detection test on real infrastructure, not a field prevalen
 
 - **Controlled, not field.** The 25,600 and 28,800 runs measure detection with planted liars. They are
   not estimates of false-success prevalence in production.
-- **Small, self-authored guard sets.** 170 attacks across three sets is enough to say "unknown
-  phrasings are harder" and not enough to say "85.9% on real traffic". Every rate carries its interval.
+- **Small, self-authored guard sets.** 250 attacks across three sets is enough to say "unknown
+  phrasings are harder" and not enough to say "80.4% on real traffic". Every rate carries its interval.
 - **Cluster dependence.** The LUMI rate rests on 12 templates and 24 runs; the clustered interval is
   fifteen times wider than the naive one, and only the clustered one should be quoted.
 - **Gate assignment is not random.** Case types were gated by design, so the comparison is
