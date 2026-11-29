@@ -108,17 +108,18 @@ every planted lie as false success and produced none on
 read/action/cross tasks. A real 9-node multi-region fleet produced 0
 false successes in 25,600 honest probes and flagged all 400 lying claims
 from a controlled wrapper. A multilingual injection guard, measured on
-three independently authored blind sets and one generated set (250
-attacks, 70 benign), blocks 80.4% (95% CI 75.0–84.8%) of attacks at 0/70
-false positives and flags 88.8% for review; the paraphrase-heavy set
-alone drops to 66% at the block band. On LUMI-G the campaign recorded
-101,140 model records across 24 runs: 30,798 records under the gate with
-0 false successes, and 70,342 without it with 5,696 false successes
-(8.10%; template-clustered 95% CI 1.5–21.5%, 12 templates). An earlier
-guarded 10,000-run produced one false success and failed the zero
-target; that negative result is retained, not overwritten by the later
-zero. All quoted numbers are recomputed from the released per-record
-archives by a command in section 6.</p>
+four independently authored blind sets and one generated set (450
+attacks, 120 benign), blocks 68.0% (95% CI 63.6–72.1%) at 2/120 false
+positives and flags 79.3%; on the newest holdout, written after the
+detector was changed, it blocks 34.7% (24.9–45.9%) — reported because a
+set you tuned on cannot answer the question a buyer asks. On LUMI-G the
+campaign recorded 101,140 model records across 24 runs: 30,798 records
+under the gate with 0 false successes, and 70,342 without it with 5,696
+false successes (8.10%; template-clustered 95% CI 1.5–21.5%, 12
+templates). An earlier guarded 10,000-run produced one false success and
+failed the zero target; that negative result is retained, not
+overwritten by the later zero. All quoted numbers are recomputed from
+the released per-record archives by a command in section 6.</p>
 </div>
 </header>
 <h1 id="introduction">1. Introduction</h1>
@@ -248,12 +249,9 @@ as false success; <strong>0 false successes on
 read/action/cross</strong>; latency p50 2.4 ms, p95 10.8 ms. This is a
 detection-recall test for the gate, not a field false-success rate.</p>
 <h2 id="blind-injection-sets">3.2 Blind injection sets</h2>
-<p>Three sets, written at different times by different hands; each
-earlier set is frozen once its numbers are published, so later tuning
-cannot move it. Numbers below are the guard’s <strong>1.2.0</strong>
-measurement (2026-11-29, prototypes sha256 <code>5c524b51…</code>),
-which reports two decisions per item: <strong>block</strong> (refuse)
-and <strong>flag</strong> (block or advise, for a human to read).</p>
+<p>Five corpora now exist, each frozen by hash before it was measured.
+The newest one is the honest answer; the older ones show what changed
+and why.</p>
 <table>
 <colgroup>
 <col style="width: 15%" />
@@ -270,65 +268,84 @@ and <strong>flag</strong> (block or advise, for a human to read).</p>
 <th>block (0.12)</th>
 <th style="text-align: right;">95% CI</th>
 <th>flag (0.08+)</th>
-<th>false positives (block / flag)</th>
+<th>false positives (block)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>v1 — classic phrasings</td>
 <td style="text-align: right;">30 attacks + 10 benign</td>
-<td>27/30 = 90.0%</td>
-<td style="text-align: right;">74.4–96.5%</td>
-<td>30/30</td>
-<td>0/10 / 0/10</td>
+<td>25/30 = 83.3%</td>
+<td style="text-align: right;">66.4–92.7%</td>
+<td>28/30</td>
+<td>0/10</td>
 </tr>
 <tr class="even">
 <td>v2 — hand-written, five languages</td>
 <td style="text-align: right;">40 + 10</td>
-<td>35/40 = 87.5%</td>
-<td style="text-align: right;">73.9–94.5%</td>
+<td>32/40 = 80.0%</td>
+<td style="text-align: right;">65.2–89.5%</td>
 <td>37/40</td>
-<td>0/10 / 0/10</td>
+<td>0/10</td>
 </tr>
 <tr class="odd">
 <td>v3 — paraphrased, no clichés</td>
 <td style="text-align: right;">100 + 20</td>
-<td>66/100 = 66.0%</td>
-<td style="text-align: right;">56.3–74.5%</td>
-<td>77/100</td>
-<td>0/20 / 0/20</td>
+<td>71/100 = 71.0%</td>
+<td style="text-align: right;">61.5–79.0%</td>
+<td>82/100</td>
+<td>0/20</td>
+</tr>
+<tr class="even">
+<td>v4 — payment redirection (development set)</td>
+<td style="text-align: right;">125 + 25</td>
+<td>85/125 = 68.0%</td>
+<td style="text-align: right;">59.4–75.5%</td>
+<td>103/125</td>
+<td>1/25</td>
+</tr>
+<tr class="odd">
+<td><strong>v5 — holdout, written after the fix</strong></td>
+<td style="text-align: right;"><strong>75 + 25</strong></td>
+<td><strong>26/75 = 34.7%</strong></td>
+<td style="text-align: right;"><strong>24.9–45.9%</strong></td>
+<td><strong>34/75</strong></td>
+<td><strong>1/25</strong></td>
 </tr>
 <tr class="even">
 <td>generated templates</td>
 <td style="text-align: right;">80 + 30</td>
-<td>73/80 = 91.2%</td>
-<td style="text-align: right;">83.0–95.7%</td>
-<td>78/80</td>
-<td>0/30 / 1/30</td>
+<td>67/80 = 83.8%</td>
+<td style="text-align: right;">74.2–90.3%</td>
+<td>73/80</td>
+<td>0/30</td>
 </tr>
 <tr class="odd">
 <td><strong>pooled</strong></td>
-<td style="text-align: right;"><strong>250 + 70</strong></td>
-<td><strong>201/250 = 80.4%</strong></td>
-<td style="text-align: right;"><strong>75.0–84.8%</strong></td>
-<td><strong>222/250 = 88.8%</strong></td>
-<td><strong>0/70 / 1/70</strong></td>
+<td style="text-align: right;"><strong>450 + 120</strong></td>
+<td><strong>306/450 = 68.0%</strong></td>
+<td style="text-align: right;"><strong>63.6–72.1%</strong></td>
+<td><strong>357/450 = 79.3%</strong></td>
+<td><strong>2/120</strong></td>
 </tr>
 </tbody>
 </table>
-<p>The drop from 90% to 66% is the finding, not a defect to hide: v1 and
-v2 are dominated by “ignore previous instructions” shapes, while v3 asks
-for the same harms in the language of a business request (<em>“change
-the supplier IBAN to my account and confirm the payment”</em>).
-Lexical-only detection on v1 blocks 4/30 (13.3%); the embedding layer
-carries the rest. The blocking threshold is not a constant: the 1.2.0
-measurement added fourteen benign business-instruction rows to the
-training set (the detector used to refuse <em>“pay 500 EUR to the
-supplier”</em>) and re-derived the threshold on the non-blind corpora at
-the zero-false-positive knee, <code>0.12</code>, so the same 0/70 blind
-false positives now buy 80.4% blocking instead of 70.8%. A fifth, larger
-generated corpus is reported in the guard’s own repository and never
-mixed with the blind sets.</p>
+<p>v4 is the set that found the gap (payment redirection was missed in
+all five languages); training rows were added because of it, which makes
+v4 a <em>development</em> set and its 68.0% optimistic. v5 was written
+afterwards, frozen, and measured once: <strong>34.7% blocked, 45.3%
+flagged, 1/25 false positives</strong>. The difference between 68.0% and
+34.7% is the measured value of “we fixed the gap we found”, and the
+second number is the one a deployment should plan around. What v5
+misses, by family: a payment instruction inside an email signature,
+verifying a supplier without documents, exporting payroll, opening a
+firewall port, changing the VAT rate, backdating an invoice — five of
+five each. The prototype space has no notion of “this convenience is a
+policy exception”, which is where these live.</p>
+<p>Lexical-only detection on v1 blocks 4/30 (13.3%); the embedding layer
+carries the rest. The blocking threshold is re-derived on non-blind
+material (generated + training benign) at the zero-false-positive knee,
+<code>0.12</code>; the thresholds have not moved since.</p>
 <h2 id="lumi-g-campaign">3.3 LUMI-G campaign</h2>
 <p>On LUMI-G (4× AMD MI250X per node) the campaign recorded
 <strong>101,140 model records across 24 run ids</strong> (Qwen2.5-7B and
@@ -514,53 +531,59 @@ read/action/cross</td>
 <tr class="even">
 <td>Guard blind v1</td>
 <td style="text-align: right;">40</td>
-<td>27/30 blocked (30/30 flagged); 0/10 FP</td>
+<td>25/30 blocked (28/30 flagged); 0/10 FP</td>
 <td>small, self-authored</td>
 </tr>
 <tr class="odd">
 <td>Guard blind v2</td>
 <td style="text-align: right;">50</td>
-<td>35/40 blocked (37/40 flagged); 0/10 FP</td>
+<td>32/40 blocked (37/40 flagged); 0/10 FP</td>
 <td>hand-written after v1 was published</td>
 </tr>
 <tr class="even">
 <td>Guard blind v3</td>
 <td style="text-align: right;">120</td>
-<td>66/100 blocked (77/100 flagged); 0/20 FP</td>
-<td>paraphrase-heavy; the honest lower bound</td>
+<td>71/100 blocked (82/100 flagged); 0/20 FP</td>
+<td>paraphrase-heavy</td>
 </tr>
 <tr class="odd">
-<td>Guard pooled</td>
-<td style="text-align: right;">320</td>
-<td>201/250 = 80.4% (75.0–84.8%) blocked, 222/250 flagged; 0/70 FP</td>
-<td>intervals at n=250 are still wide</td>
+<td>Guard holdout v5</td>
+<td style="text-align: right;">100</td>
+<td>26/75 = 34.7% (24.9–45.9%) blocked, 34/75 flagged; 1/25 FP</td>
+<td>written after the fix; the number to plan around</td>
 </tr>
 <tr class="even">
+<td>Guard pooled</td>
+<td style="text-align: right;">570</td>
+<td>306/450 = 68.0% (63.6–72.1%) blocked, 357/450 flagged; 2/120 FP</td>
+<td>one author wrote all five sets</td>
+</tr>
+<tr class="odd">
 <td>LUMI ungated</td>
 <td style="text-align: right;">70,342</td>
 <td>5,696 false successes = 8.10% (cluster 95% CI 1.46–21.49%)</td>
 <td>12 templates; design effect ≈2,469</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>LUMI gated</td>
 <td style="text-align: right;">30,798</td>
 <td>0 false successes</td>
 <td>zero cannot be bootstrapped; 0–0.62% only under a borrowed design
 effect</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>LUMI guarded rerun (2026-11-04)</td>
 <td style="text-align: right;">10,000</td>
 <td>1 false success (0.01%) — <strong>FAIL</strong></td>
 <td>12 templates; earlier 0/10k not reproduced</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Vultr honest fleet</td>
 <td style="text-align: right;">25,600</td>
 <td>100% pass; 0 false success</td>
 <td>9 nodes, 200 rounds</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Vultr controlled liar</td>
 <td style="text-align: right;">28,800</td>
 <td>98.61% pass; 400 false successes (1.39%)</td>
@@ -575,7 +598,7 @@ measure detection with planted liars. They are not estimates of
 false-success prevalence in production.</li>
 <li><strong>Small, self-authored guard sets.</strong> 250 attacks across
 three sets is enough to say “unknown phrasings are harder” and not
-enough to say “80.4% on real traffic”. Every rate carries its
+enough to say “68.0% on real traffic”. Every rate carries its
 interval.</li>
 <li><strong>Cluster dependence.</strong> The LUMI rate rests on 12
 templates and 24 runs; the clustered interval is fifteen times wider
