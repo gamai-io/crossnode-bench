@@ -6,6 +6,7 @@ Nothing is published without --yes.
 
   python3 tools/zenodo_deposit.py --check
   python3 tools/zenodo_deposit.py --create --metadata .zenodo.json
+  python3 tools/zenodo_deposit.py --new-version 23920505 --metadata .zenodo.json   # version of the concept
   python3 tools/zenodo_deposit.py --upload evidence/evidence_chained.jsonl evidence/manifest.json SPEC.md
   python3 tools/zenodo_deposit.py --publish --yes
 """
@@ -60,6 +61,24 @@ def create(metadata_path: str) -> int:
     return 0
 
 
+def new_version(concept_id: str, metadata_path: str) -> int:
+    """Open a draft of the next version of an existing concept (keeps the concept DOI)."""
+    if not TOKEN:
+        return check()
+    d = _req("POST", "%s/deposit/depositions/%s/actions/newversion" % (API, concept_id))
+    draft = (d.get("links") or {}).get("latest_draft", "")
+    if not draft:
+        print("nema latest_draft linka u odgovoru", file=sys.stderr)
+        return 2
+    draft_id = draft.rstrip("/").split("/")[-1]
+    meta = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
+    updated = _req("PUT", "%s/deposit/depositions/%s" % (API, draft_id),
+                   json.dumps({"metadata": meta}).encode(), "application/json")
+    STATE.write_text(json.dumps(updated, indent=2), encoding="utf-8")
+    print("draft", draft_id, "of concept", concept_id, "|", (updated.get("links") or {}).get("html", ""))
+    return 0
+
+
 def upload(files: list[str]) -> int:
     if not STATE.exists():
         print("nema %s; prvo --create" % STATE, file=sys.stderr)
@@ -98,6 +117,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--create", action="store_true")
+    ap.add_argument("--new-version", metavar="CONCEPT_ID",
+                    help="open the next version of an existing concept (e.g. 23920505)")
     ap.add_argument("--metadata", default=".zenodo.json")
     ap.add_argument("--upload", nargs="*", default=[])
     ap.add_argument("--publish", action="store_true")
@@ -107,6 +128,8 @@ def main() -> int:
         return check()
     if a.create:
         return create(a.metadata)
+    if a.new_version:
+        return new_version(a.new_version, a.metadata)
     if a.upload:
         return upload(a.upload)
     if a.publish:
