@@ -3,27 +3,18 @@
 The concept DOI is **10.5281/zenodo.23920505**; every version gets its own DOI under it. The tag and the GitHub
 release already exist for **v1.7.0**; this file is the deposit step.
 
-`tools/zenodo_deposit.py` needs `ZENODO_TOKEN` with `deposit:write` and `deposit:actions`. On 2026-11-30 the
-token was **not present** on this machine or on Oracle (`env | grep ZENODO` empty, no file found), so the deposit
-could not be made. Everything below is prepared and checked up to the first command that needs the token.
+`tools/zenodo_deposit.py` needs `ZENODO_TOKEN` with `deposit:write` and `deposit:actions`. **Published 2026-11-30: DOI [10.5281/zenodo.24679596](https://doi.org/10.5281/zenodo.24679596), version 1.7.0,
+concept DOI 10.5281/zenodo.23920505.** The token turned out to be at `/root/.gama_zenodo_token` (mode 600); the
+first attempt looked only at the environment and at Oracle, which is why the earlier note said it was missing.
+The deposit was opened as a new version of the previous record (24502948, v1.6.4), which keeps every file from
+that record and adds the v1.7.0 artifact, the preprint, EVIDENCE.md and SPEC.md.
 
 ```bash
-export ZENODO_TOKEN=...                        # https://zenodo.org/account/settings/applications/tokens/new
-python3 tools/zenodo_deposit.py --check         # token OK; existing depositions visible
-
-# 1. open the next version of the existing concept (keeps the concept DOI)
-python3 tools/zenodo_deposit.py --new-version 23920505 --metadata .zenodo.json
-
-# 2. upload the artifact and the paper
-python3 tools/zenodo_deposit.py --upload \
-    /tmp/crossnode-bench-1.7.0.tar.gz paper/preprint.pdf EVIDENCE.md SPEC.md
-
-# 3. publish (assigns the version DOI)
+export ZENODO_TOKEN=$(cat /root/.gama_zenodo_token)
+python3 tools/zenodo_deposit.py --new-version 24502948 --metadata .zenodo.json
+python3 tools/zenodo_deposit.py --upload /tmp/crossnode-bench-1.7.0.tar.gz paper/preprint.pdf EVIDENCE.md SPEC.md
 python3 tools/zenodo_deposit.py --publish --yes
 ```
-
-After publishing, put the new version DOI in `README.md` (the "Latest: v1.7.0" line) and in
-`paper/v1.2/EVIDENCE_LINKS.md`.
 
 ## What was prepared and verified on 2026-11-30
 
@@ -33,7 +24,8 @@ After publishing, put the new version DOI in `README.md` (the "Latest: v1.7.0" l
 | artifact | `git archive v1.7.0` → `/tmp/crossnode-bench-1.7.0.tar.gz`, 6,374,134 bytes, built from the tagged commit |
 | tag / release | `v1.7.0` exists on the remote and has a GitHub release |
 | deposit tool | supports `--new-version`, so the release stays under the concept DOI instead of creating a second concept |
-| token | **missing** — the only blocker |
+| token | `/root/.gama_zenodo_token` |
+| deposit | **published** 2026-11-30: record 24679596, files inherited from 24502948 plus four new |
 
 ## Why this is a document and not a published DOI
 

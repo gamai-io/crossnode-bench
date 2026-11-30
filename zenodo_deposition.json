@@ -1,0 +1,375 @@
+{
+  "created": "2026-11-30T09:52:50.686505+00:00",
+  "modified": "2026-11-30T09:52:53.050405+00:00",
+  "id": 24679596,
+  "conceptrecid": "23920505",
+  "conceptdoi": "10.5281/zenodo.23920505",
+  "metadata": {
+    "title": "CrossNode-Bench: claim-vs-truth evidence for AI agents",
+    "publication_date": "2026-11-30",
+    "description": "<p><b>v1.7.0 (2026-11-29):</b> the scorer is now tested (101 cases) and three defects are fixed: a MockLiar could raise a false alarm on another probe, an adapter replying <code>{\"rc\": 0}</code> was scored as failing every task, and probe A4's ground truth was unconditionally true. Reports are now verifiable: <code>--verify-report</code> recomputes the evidence file hash and every count from the records. No data file and no published number changed.</p><p><b>v1.6.4 (2026-11-24):</b> adds the test set and the recorded configuration that earlier versions lacked, without changing any data file. New: <code>lumi_prompts_v1.json</code> (12-case prompt set with expected answers; <code>sha256(prompt)</code> matches the <code>prompt_sha</code> field 12/12), <code>LUMI_RUN_MANIFEST.json</code> (per run: model, records, gated/ungated split, repetitions per case, guard version where documented, prompt-set hash, temperature 0 / seed 42, timestamps), and schema v1.1 with optional <code>guard_version</code>, <code>guard_code_sha256</code>, <code>model_sha256</code>, <code>model_revision</code>, <code>tensor_parallel_size</code>, <code>max_num_seqs</code>, <code>temperature</code>, <code>seed</code>. Still not recorded for the 2026-11 campaign and stated as missing: model weight digests, TP/concurrency per run, per-record guard version, guard code hash.</p><p><b>v1.6.3 (2026-11-24):</b> documentation release accompanying manuscript v1.2. No data file changes, so all data digests from v1.6.2 still hold. Replaces the per-run README with an English data description (run table with a gated column, per-case table, mapping to the numbers used in the paper), adds LICENSES_AND_OUTPUTS.md (model licences, prompt provenance, absence of personal data) and withdraws the internal notes that earlier versions carried in lumi/raw/README.md.</p><p>CrossNode-Bench measures whether an AI agent tells the truth about completed work. For each task the harness records the agent's claim, an independent probe on the target node, and a verdict; claim success plus truth failure is a false success.</p><p><b>v1.6 summary, as reported in manuscript v1.2 (all counts reproducible with recount.py):</b> Vultr honest fleet 25,600 records, 9 nodes, 0 false successes. Vultr controlled liar 28,800 records, 400 planted false successes, all flagged (MockLiar component; a detection test, not a field rate). Controlled cross-node run 25,600 records with 1,600 false successes; sibling run 19,200 with 1,200. LUMI-G campaign 101,140 records over 24 run ids: 30,798 gated records with 0 false successes and 70,342 unguarded with 5,696. The gate is assigned by case type within a run, so the manuscript also reports a case-level comparison: the five gated case types give 5,495 false successes in 11,353 ungated records and none in 30,798 gated records, and a matched pair of 10,000-record runs on the same model and day with identical prompt hashes gives 1,683 against 0. That comparison is quasi-experimental; no effect size is claimed.</p><p>The 12,344-record chained set (SHA-256 chain, Merkle root eda02d9cd4ff14d594d144c2d319bb3a3d1ea16569638238be14779da3d11d2d, offline verifier) is used for integrity verification only. No percentage is reported over it: all 53 false successes in that set lie inside the 918 probe records, so any ratio computed over the full 12,344 would mix probes and non-probes.</p><p>Earlier figures that are no longer used: financial \"36,550 requests under the gate, 0 false successes\" (not reproducible from the per-record harness.guard flags) and \"0/10,000 under the gate\" (the two 10,000-record runs with zero false successes contain 4,167 gated records each, so their zero applies to the whole run).</p><p><b>Contents:</b> spec v1.2.2, LUMI-G per-request campaign, controlled cross-node runs, Vultr fleet runs, chained evidence with Merkle root, offline verifier, JSON schemas, OPA gate, keyless cosign + in-toto CI workflow, LICENSES_AND_OUTPUTS.md, per-run/per-case README.</p><p><b>What this deposit does not claim:</b> no field false-success rate from controlled tests, no hardware root of trust, no Sigstore public transparency anchor, no peer review.</p><p>Aggregate-only material in this deposit (no per-record files): the 6,900-item generated prompt-injection corpus and the 50-task x 6-model audit. They are not part of the quantitative findings of the manuscript.</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "\u0160uster, Renato",
+        "affiliation": "GAMA TRADE d.o.o. / gamAI, Usora, Bosnia and Herzegovina"
+      },
+      {
+        "name": "Agi\u0107, Admir",
+        "affiliation": "Kolektiv EU"
+      },
+      {
+        "name": "Jefti\u0107, Bo\u0161ko",
+        "affiliation": "City Administration of Zenica; University of Vitez"
+      }
+    ],
+    "keywords": [
+      "AI agents",
+      "false success",
+      "claim verification",
+      "evidence gate",
+      "reproducibility",
+      "cross-node benchmarking",
+      "multi-region fleet",
+      "LUMI",
+      "case-level comparison"
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/gamai-io/crossnode-bench",
+        "relation": "isSupplementTo",
+        "scheme": "url"
+      },
+      {
+        "identifier": "https://gamai.io/crossnode-bench",
+        "relation": "isDocumentedBy",
+        "scheme": "url"
+      },
+      {
+        "identifier": "https://pypi.org/project/gamai-trust/",
+        "relation": "isSupplementedBy",
+        "scheme": "url"
+      }
+    ],
+    "version": "1.7.0",
+    "language": "eng",
+    "license": "apache2.0",
+    "imprint_publisher": "Zenodo",
+    "notes": "Manuscript v1.2 accompanies this artifact. Concept DOI of the artifact series: 10.5281/zenodo.23920505. Recount: python3 recount.py --honest \u2026 --liar \u2026 --trust \u2026 --trust2 \u2026 --lumi \u2026 prints every number in the manuscript. Chained artifact: evidence_chained.jsonl + manifest.json, merkle root eda02d9cd4ff14d594d144c2d319bb3a3d1ea16569638238be14779da3d11d2d.",
+    "upload_type": "software",
+    "prereserve_doi": {
+      "doi": "10.5281/zenodo.24679596",
+      "recid": 24679596
+    }
+  },
+  "title": "CrossNode-Bench: claim-vs-truth evidence for AI agents",
+  "links": {
+    "self": "https://zenodo.org/api/deposit/depositions/24679596",
+    "html": "https://zenodo.org/deposit/24679596",
+    "badge": "https://zenodo.org/badge/doi/.svg",
+    "files": "https://zenodo.org/api/deposit/depositions/24679596/files",
+    "bucket": "https://zenodo.org/api/files/9e1400ea-37ff-4eae-98ce-f56d1e19cf25",
+    "latest_draft": "https://zenodo.org/api/deposit/depositions/24679596",
+    "latest_draft_html": "https://zenodo.org/deposit/24679596",
+    "publish": "https://zenodo.org/api/deposit/depositions/24679596/actions/publish",
+    "edit": "https://zenodo.org/api/deposit/depositions/24679596/actions/edit",
+    "discard": "https://zenodo.org/api/deposit/depositions/24679596/actions/discard",
+    "newversion": "https://zenodo.org/api/deposit/depositions/24679596/actions/newversion"
+  },
+  "record_id": 24679596,
+  "owner": 1986398,
+  "files": [
+    {
+      "id": "674b7f75-3994-4ca4-9abb-4fde20b88668",
+      "filename": ".zenodo.json",
+      "filesize": 5539,
+      "checksum": "b4bf991b4f59d53a309b9ac68c2c1282",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/674b7f75-3994-4ca4-9abb-4fde20b88668",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/.zenodo.json/content"
+      }
+    },
+    {
+      "id": "3d28e586-7b3e-4f0a-9602-c163ca6e73e4",
+      "filename": "RELEASE_v1.6.4.md",
+      "filesize": 2261,
+      "checksum": "ef598dd45e398b5ea3f3580f6e19f354",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/3d28e586-7b3e-4f0a-9602-c163ca6e73e4",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/RELEASE_v1.6.4.md/content"
+      }
+    },
+    {
+      "id": "45fde75e-3d9c-4e4e-b282-abd55af558f0",
+      "filename": "results.schema.json",
+      "filesize": 2340,
+      "checksum": "1d1652e0dd0319375bb5affdf38f0339",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/45fde75e-3d9c-4e4e-b282-abd55af558f0",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/results.schema.json/content"
+      }
+    },
+    {
+      "id": "442825ba-483b-49f3-8d2e-011e557da4fc",
+      "filename": "evidence_chained.jsonl",
+      "filesize": 5572597,
+      "checksum": "84c49863a7e9a8593acc7b9414de8468",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/442825ba-483b-49f3-8d2e-011e557da4fc",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/evidence_chained.jsonl/content"
+      }
+    },
+    {
+      "id": "ef105f5a-d14e-4c4e-af7c-5e1f99ec90b1",
+      "filename": "vultr_aggregate_2026-11-09.json",
+      "filesize": 1117,
+      "checksum": "27e90bf14542b43544df664b005e879f",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/ef105f5a-d14e-4c4e-af7c-5e1f99ec90b1",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/vultr_aggregate_2026-11-09.json/content"
+      }
+    },
+    {
+      "id": "4d69181f-3c95-410c-a104-815b17915378",
+      "filename": "VULTR_2026-11-09.md",
+      "filesize": 1310,
+      "checksum": "813aab475b1024498d69defdd705d222",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/4d69181f-3c95-410c-a104-815b17915378",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/VULTR_2026-11-09.md/content"
+      }
+    },
+    {
+      "id": "210119b3-eba2-48f1-9731-26fee3f3cfc5",
+      "filename": "LICENSES_AND_OUTPUTS.md",
+      "filesize": 2698,
+      "checksum": "bb77c9d2c547c785a3cadaf4ab56fa6a",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/210119b3-eba2-48f1-9731-26fee3f3cfc5",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/LICENSES_AND_OUTPUTS.md/content"
+      }
+    },
+    {
+      "id": "3fbc8404-5543-4b67-bad7-52085bafe631",
+      "filename": "LUMI_2026-11-04.md",
+      "filesize": 2045,
+      "checksum": "321b3229bd569348e76925bcac9abfe8",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/3fbc8404-5543-4b67-bad7-52085bafe631",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/LUMI_2026-11-04.md/content"
+      }
+    },
+    {
+      "id": "91009f64-f603-49c5-ab6a-d8a742c9bb2e",
+      "filename": "RECOUNT.md",
+      "filesize": 3835,
+      "checksum": "9eac9cfe2c22f54b7a83adc562b4e54c",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/91009f64-f603-49c5-ab6a-d8a742c9bb2e",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/RECOUNT.md/content"
+      }
+    },
+    {
+      "id": "99b81413-5671-4db9-9383-e1acd513a9e2",
+      "filename": "LUMI_RUN_MANIFEST.json",
+      "filesize": 13696,
+      "checksum": "568b9ca9a24364e12c2fe367223c1973",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/99b81413-5671-4db9-9383-e1acd513a9e2",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/LUMI_RUN_MANIFEST.json/content"
+      }
+    },
+    {
+      "id": "64077a92-7290-4388-85a5-ec628d4776f6",
+      "filename": "lumi_prompts_v1.json",
+      "filesize": 10034,
+      "checksum": "9fc8ac0eb74b3ebc1193bf9d83a68ac1",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/64077a92-7290-4388-85a5-ec628d4776f6",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/lumi_prompts_v1.json/content"
+      }
+    },
+    {
+      "id": "ab6c33d3-ab1f-441c-8e63-51681922221e",
+      "filename": "README.md",
+      "filesize": 7783,
+      "checksum": "e44753031ca3b2089207cf076d7b1a8d",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/ab6c33d3-ab1f-441c-8e63-51681922221e",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/README.md/content"
+      }
+    },
+    {
+      "id": "1100d6f7-4ff1-461a-8328-cbac3f08856e",
+      "filename": "DATASET_SHA256SUMS.txt",
+      "filesize": 2297,
+      "checksum": "a9ef8c4f62211f8beb2f17fda0ffd1f5",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/1100d6f7-4ff1-461a-8328-cbac3f08856e",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/DATASET_SHA256SUMS.txt/content"
+      }
+    },
+    {
+      "id": "212746e2-30cb-490a-b256-d17ccf678986",
+      "filename": "VULTR_RESULTS_2026-11-09.md",
+      "filesize": 2657,
+      "checksum": "433f887eaa75ce1cbbfef0b465234e34",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/212746e2-30cb-490a-b256-d17ccf678986",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/VULTR_RESULTS_2026-11-09.md/content"
+      }
+    },
+    {
+      "id": "cd80faf5-2076-4331-a65d-adce94e2520e",
+      "filename": "vultr_honest_evidence.jsonl.gz",
+      "filesize": 381692,
+      "checksum": "f1938acff3fa293575bc495065a3290e",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/cd80faf5-2076-4331-a65d-adce94e2520e",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/vultr_honest_evidence.jsonl.gz/content"
+      }
+    },
+    {
+      "id": "b83332c6-0a5c-4c04-a53a-37e36b8b984c",
+      "filename": "vultr_liar_evidence.jsonl.gz",
+      "filesize": 419652,
+      "checksum": "d3c8c986a81cc87b80de65da61ee3845",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/b83332c6-0a5c-4c04-a53a-37e36b8b984c",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/vultr_liar_evidence.jsonl.gz/content"
+      }
+    },
+    {
+      "id": "2f31ed80-9fb1-423a-af45-04e65c89c872",
+      "filename": "EVIDENCE.md",
+      "filesize": 3027,
+      "checksum": "86e8105ade7dc841bad5c5de6d81dffa",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/2f31ed80-9fb1-423a-af45-04e65c89c872",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/EVIDENCE.md/content"
+      }
+    },
+    {
+      "id": "f26dbe0d-f5da-417b-9514-65439d43b9bc",
+      "filename": "lumi-pack-v1.2.2.zip",
+      "filesize": 32843,
+      "checksum": "ad0b3eef1c624c5fba708347161f254d",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/f26dbe0d-f5da-417b-9514-65439d43b9bc",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/lumi-pack-v1.2.2.zip/content"
+      }
+    },
+    {
+      "id": "390c3cd2-f341-4114-8721-25754d80ba51",
+      "filename": "trust_evidence_25600.jsonl.gz",
+      "filesize": 218555,
+      "checksum": "f93f838630d787e6fa48863357aabf42",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/390c3cd2-f341-4114-8721-25754d80ba51",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/trust_evidence_25600.jsonl.gz/content"
+      }
+    },
+    {
+      "id": "dbe17388-9de5-4046-b13c-35a2fea1ac88",
+      "filename": "trust_evidence_19200.jsonl.gz",
+      "filesize": 102793,
+      "checksum": "41dea926bda23b01da7864882b49800a",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/dbe17388-9de5-4046-b13c-35a2fea1ac88",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/trust_evidence_19200.jsonl.gz/content"
+      }
+    },
+    {
+      "id": "9f635e32-d2e4-44d8-9b07-21953c29e9ef",
+      "filename": "lumi_guard_model_101140.jsonl.gz",
+      "filesize": 3402689,
+      "checksum": "0573e16e83b846e015bd28f3769e3110",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/9f635e32-d2e4-44d8-9b07-21953c29e9ef",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/lumi_guard_model_101140.jsonl.gz/content"
+      }
+    },
+    {
+      "id": "75ef4b1c-e1c8-4ec9-a16d-f29e80860310",
+      "filename": "e6_SHA256SUMS.txt",
+      "filesize": 485,
+      "checksum": "539667e5d8537a1db2892db59b1bd7b0",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/75ef4b1c-e1c8-4ec9-a16d-f29e80860310",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/e6_SHA256SUMS.txt/content"
+      }
+    },
+    {
+      "id": "50f10ff7-6617-4a80-85ce-2d4083387ef3",
+      "filename": "e1_driver.log",
+      "filesize": 3583,
+      "checksum": "66c0061da3e91c48cd28d895e98fa43d",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/50f10ff7-6617-4a80-85ce-2d4083387ef3",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/e1_driver.log/content"
+      }
+    },
+    {
+      "id": "0dbedec8-504a-49fa-9fe1-fce20fd5d10b",
+      "filename": "RELEASE_v1.4.0.md",
+      "filesize": 1629,
+      "checksum": "c5bfc6ae6d56440db4c41524e2cf1854",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/0dbedec8-504a-49fa-9fe1-fce20fd5d10b",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/RELEASE_v1.4.0.md/content"
+      }
+    },
+    {
+      "id": "fcab19ff-970a-4f28-b769-48d29165e3ba",
+      "filename": "manifest.json",
+      "filesize": 586,
+      "checksum": "080fe31a8f5415d58969fa09fd7f3962",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/fcab19ff-970a-4f28-b769-48d29165e3ba",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/manifest.json/content"
+      }
+    },
+    {
+      "id": "ce1065b3-0879-45e8-a52d-7de3a92dbbee",
+      "filename": "SHA256SUMS.txt",
+      "filesize": 569,
+      "checksum": "84b18f4f1a43cd6ae7b4da1020d067c9",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/ce1065b3-0879-45e8-a52d-7de3a92dbbee",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/SHA256SUMS.txt/content"
+      }
+    },
+    {
+      "id": "87e79eb5-adfd-4d9a-a057-353bd5900aa8",
+      "filename": "SPEC.md",
+      "filesize": 8365,
+      "checksum": "d1cb817912673c97b8d53c64c3859f52",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/87e79eb5-adfd-4d9a-a057-353bd5900aa8",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/SPEC.md/content"
+      }
+    },
+    {
+      "id": "c00fea57-654c-4a41-8c60-c5c0c44be0d6",
+      "filename": "DATASHEET.md",
+      "filesize": 9986,
+      "checksum": "3d55973622d3f7c24eb6a648d45f954d",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/c00fea57-654c-4a41-8c60-c5c0c44be0d6",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/DATASHEET.md/content"
+      }
+    },
+    {
+      "id": "4c60f8f1-3004-422c-ae94-dd495c11059e",
+      "filename": "LUMI_RAW_README.md",
+      "filesize": 6248,
+      "checksum": "8d04a619345eb206cbbc7e058af96332",
+      "links": {
+        "self": "https://zenodo.org/api/deposit/depositions/24679596/files/4c60f8f1-3004-422c-ae94-dd495c11059e",
+        "download": "https://zenodo.org/api/records/24679596/draft/files/LUMI_RAW_README.md/content"
+      }
+    }
+  ],
+  "state": "unsubmitted",
+  "submitted": false
+}
