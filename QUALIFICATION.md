@@ -2,7 +2,7 @@
 
 > Napomena: „16 PASS“ u naslovu znači 16 testova; unutar tabele T6 je 16/16 podtestova — nisu isti broj.
 
-Host: Contabo `vmi3557242` (Linux). Sve komande izvršene danas; PASS/FAIL iz stvarnog izlaza.
+Host: CI runner (Linux). Sve komande izvršene danas; PASS/FAIL iz stvarnog izlaza.
 
 | # | Test | Komanda | Rezultat |
 |---|---|---|---|
@@ -20,13 +20,13 @@ Host: Contabo `vmi3557242` (Linux). Sve komande izvršene danas; PASS/FAIL iz st
 | T12 | srt sandbox | `tests/smoke.sh` | **PASS** — SANDBOX_OK / SMOKE_OK |
 | T13 | GNP trust | `tests/smoke.sh` | **PASS** — SMOKE_OK |
 | T14 | Harness health | `GET :7125/health` | **PASS** — 200, v9.4-fast-swarm |
-| T15 | Harness MCP alati | `GET :7125/mcp/tools` | **PASS** — 468 (native 241 + Oracle 31 + 196) |
-| T16 | Oracle MCP | `GET :8079/tools` | **PASS** — 31 |
+| T15 | Harness MCP alati | `GET /mcp/tools` | **PASS** — 468 (native 241 + Oracle 31 + 196) |
+| T16 | Oracle MCP | `GET /tools` | **PASS** — 31 |
 
 ## Napomene / ograničenja (pošteno)
 - Crossnode demo je **sintetički** (node-a…e, 48 zapisa); javni artefakt 12.344 zapisa je odvojen i na mirroru.
 - `agent-immunity` **guard p50 = 2,35 ms** je odvojen od crossnode task-latency (31,6 ms) — ne miješati u tekstu.
-- Redroid kontejner **Exited (137)**, flota ga još prijavljuje online → popraviti ili ukloniti iz „online“.
+- one container **Exited (137)** while the fleet still reported it online → popraviti ili ukloniti iz „online“.
 - `gama-mcp` na Contabu **inactive**; ComfyUI :8188 **down**; kuća disk 0; gcp 958 MB — ograničenja flote.
 - GitHub org radi: https://github.com/gamai-io/crossnode-bench (release v1.2.2, DOI 10.5281/zenodo.23933835; concept 10.5281/zenodo.23920505); mirror je sekundarna kopija.
 - LUMI-G pristup radi (job 23426349 završen, 4 min); LUMI mjerenja nisu dio javnog artefakta; 25.600 planted trials još nije konsolidovan u javni evidence.
