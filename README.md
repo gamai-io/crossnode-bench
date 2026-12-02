@@ -177,3 +177,12 @@ carry an `evidence_sha256` computed over a re-serialised payload (`sort_keys=Tru
 which does **not** match the file on disk and therefore cannot be checked with
 `sha256sum`. Their counts are still verifiable by re-running the scorer over the
 records; only the hash field is unusable. Do not treat that field as a trust anchor.
+
+## Links
+
+- Site — https://gamai.io
+- GitHub — https://github.com/gamai-io
+- Models and datasets — https://huggingface.co/BH-Language-AI
+- Writing — https://dev.to/renatoschustdot
+- X — https://x.com/gamai_io
+- LinkedIn — https://www.linkedin.com/company/gamai-io/
