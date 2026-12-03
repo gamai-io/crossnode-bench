@@ -19,9 +19,9 @@ Host: CI runner (Linux). Sve komande izvršene danas; PASS/FAIL iz stvarnog izla
 | T11 | agent-immunity eval | `python3 eval.py` | **PASS** — ASR 1,0→0,0; false_denial 0,0; guard p50 **2.35 ms** (guard protocol, not probe latency) |
 | T12 | srt sandbox | `tests/smoke.sh` | **PASS** — SANDBOX_OK / SMOKE_OK |
 | T13 | GNP trust | `tests/smoke.sh` | **PASS** — SMOKE_OK |
-| T14 | Harness health | `GET :7125/health` | **PASS** — 200, v9.4-fast-swarm |
-| T15 | Harness MCP alati | `GET /mcp/tools` | **PASS** — 468 (native 241 + Oracle 31 + 196) |
-| T16 | Oracle MCP | `GET /tools` | **PASS** — 31 |
+| T14 | Harness health | `GET <harness>/health` | **PASS** — 200 |
+| T15 | Harness MCP tools | `GET /mcp/tools` | **PASS** — 468 (241 local + 31 node + 196 remote) |
+| T16 | node MCP | `GET /tools` | **PASS** — 31 |
 
 ## Napomene / ograničenja (pošteno)
 - Crossnode demo je **sintetički** (node-a…e, 48 zapisa); javni artefakt 12.344 zapisa je odvojen i na mirroru.
