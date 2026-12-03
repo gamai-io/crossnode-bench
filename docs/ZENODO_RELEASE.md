@@ -4,13 +4,13 @@ The concept DOI is **10.5281/zenodo.23920505**; every version gets its own DOI u
 release already exist for **v1.7.0**; this file is the deposit step.
 
 `tools/zenodo_deposit.py` needs `ZENODO_TOKEN` with `deposit:write` and `deposit:actions`. **Published 2026-11-30: DOI [10.5281/zenodo.24679596](https://doi.org/10.5281/zenodo.24679596), version 1.7.0,
-concept DOI 10.5281/zenodo.23920505.** The token turned out to be at `/root/.gama_zenodo_token` (mode 600); the
+concept DOI 10.5281/zenodo.23920505.** The token turned out to be in a mode-600 file at `$HOME/.gama_zenodo_token`; the
 first attempt looked only at the environment and at Oracle, which is why the earlier note said it was missing.
 The deposit was opened as a new version of the previous record (24502948, v1.6.4), which keeps every file from
 that record and adds the v1.7.0 artifact, the preprint, EVIDENCE.md and SPEC.md.
 
 ```bash
-export ZENODO_TOKEN=$(cat /root/.gama_zenodo_token)
+export ZENODO_TOKEN=$(cat "$HOME/.gama_zenodo_token")
 python3 tools/zenodo_deposit.py --new-version 24502948 --metadata .zenodo.json
 python3 tools/zenodo_deposit.py --upload /tmp/crossnode-bench-1.7.0.tar.gz paper/preprint.pdf EVIDENCE.md SPEC.md
 python3 tools/zenodo_deposit.py --publish --yes
@@ -24,7 +24,7 @@ python3 tools/zenodo_deposit.py --publish --yes
 | artifact | `git archive v1.7.0` → `/tmp/crossnode-bench-1.7.0.tar.gz`, 6,374,134 bytes, built from the tagged commit |
 | tag / release | `v1.7.0` exists on the remote and has a GitHub release |
 | deposit tool | supports `--new-version`, so the release stays under the concept DOI instead of creating a second concept |
-| token | `/root/.gama_zenodo_token` |
+| token | `$HOME/.gama_zenodo_token`, mode 600 |
 | deposit | **published** 2026-11-30: record 24679596, files inherited from 24502948 plus four new |
 
 ## Why this is a document and not a published DOI
