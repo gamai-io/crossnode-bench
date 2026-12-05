@@ -1,3 +1,11 @@
+## fleet bench (2026-12-05)
+
+- `tools/fleet_bench.py`: a claim is checked on the node where it was made. Three nodes
+  (contabo local, oracle and linux3 through `gama hc`), five rounds each: 15/15 honest
+  claims verified, 15/15 false claims caught (detection 1.0). Claim p50 29 / 719 / 1007 ms,
+  verify p50 24 / 738 / 1037 ms. Small sample by design; the point is that the check runs
+  on the node, not on the machine that made the claim.
+
 # Changelog
 
 All notable changes to this artifact. Format: Keep a Changelog, SemVer.
