@@ -30,7 +30,7 @@ crossnode = "crossnode:cli"
 [project.urls]
 Homepage = "https://gamai.io"
 Source = "https://github.com/gamai-io/crossnode-bench"
-Evidence = "https://gamai-io.github.io/demo/"
+Evidence = "https://demo.gamai.io/"
 
 # The benchmark is one module at the repository root. The data under dataset/,
 # results/ and paper/ is archive material (hundreds of MB in places) and is not
