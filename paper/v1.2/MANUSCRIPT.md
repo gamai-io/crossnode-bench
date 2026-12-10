@@ -393,10 +393,10 @@ Aggregate-only results not included in the quantitative findings: the 6,900-item
 
 - Authors and affiliations: Renato Šuster (GAMA TRADE d.o.o. / gamAI, Usora, Bosnia and Herzegovina), Admir Agić (Kolektiv EU), Boško Jeftić (City Administration of Zenica; University of Vitez).
 - Corresponding author: Renato Šuster, GAMA TRADE d.o.o. / gamAI, Usora, Bosnia and Herzegovina (renato@gamatrade.ba)
-- Funding: _to be declared_
+- Funding: compute time on LUMI (CSC, Finland) was provided under EuroHPC JU project 465003647 (EHPC-AIF-2026PG01-1844). No other funding was received.
 - Conflict of interest: the author develops the verification tooling evaluated in this paper; the benchmark, the raw records and the recount script are published so that the counts can be checked independently.
 - Ethics statement: no human subjects, no personal data. Prompts are synthetic and derived from the authors' task templates; a scan of all 101,140 text fields finds six e-mail-shaped strings, all placeholders, and no national identification numbers (Section 3.1).
-- Data availability: https://doi.org/10.5281/zenodo.24502789 (artifact v1.6.3); concept DOI https://doi.org/10.5281/zenodo.23920505
+- Data availability: https://doi.org/10.5281/zenodo.24502789 (artifact v1.6.3, the version these tables were computed from); current artifact v1.7.0 https://doi.org/10.5281/zenodo.24679596; concept DOI https://doi.org/10.5281/zenodo.23920505
 - Code availability: https://github.com/gamai-io/crossnode-bench, commit `65fe3d6`
 
 # References
